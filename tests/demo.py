@@ -73,7 +73,7 @@ EN = {
 
 
 def _desktop(name, comment, command, icon_id, extra):
-    if os.environ.get("LANGUAGE", "").startswith("en"):
+    if os.environ.get("EOS_DEMO_EN"):                  # captures du site (tools/screenshot.py, LANGUAGE=en)
         name, comment = EN.get(name, name), EN.get(comment, comment)
     text = f"[Desktop Entry]\nType=Application\nName={name}\nExec={command}\n"
     if comment:

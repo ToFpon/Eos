@@ -13,6 +13,9 @@ switch; add an application, a script or a command, delay it, try it right away.
 - **Delay** a program a few seconds after logging in, or open it **in a terminal**.
 - **Run Now** to try it without logging out, and **Undo** after every change.
 - Changes made elsewhere (another program, a text editor) show up right away.
+- **Session services**, for experienced users (off by default, Preferences → Features): the systemd services of
+  your session (`systemctl --user`) — start at login or not, start, stop, restart, with their log. Essential ones
+  (PipeWire, D-Bus, GNOME…) stay read-only; system services (`systemctl` as root) are never touched.
 
 Website: https://tofmicro.pages-perso.free.fr/Eos/
 
@@ -58,10 +61,14 @@ suite.
 - **Retarder** un programme de quelques secondes après l'ouverture de session, ou l'ouvrir **dans un terminal**.
 - **Lancer maintenant** pour l'essayer sans fermer la session, et **Annuler** après chaque changement.
 - Un changement fait ailleurs (autre programme, éditeur de texte) apparaît tout de suite.
+- **Services de session**, pour les utilisateurs avertis (coupés par défaut, Préférences → Fonctionnalités) : les
+  services systemd de votre session (`systemctl --user`) — démarrés à l'ouverture de session ou non, démarrer,
+  arrêter, redémarrer, avec leur journal. Les essentiels (PipeWire, D-Bus, GNOME…) restent en lecture seule ; les
+  services du système (`systemctl` en root) ne sont jamais touchés.
 
-| Un programme | Ajouter |
-|---|---|
-| ![Un programme](docs/captures/programme.png) | ![Ajouter](docs/captures/ajouter.png) |
+| Un programme | Ajouter | Un service de session |
+|---|---|---|
+| ![Un programme](docs/captures/programme.png) | ![Ajouter](docs/captures/ajouter.png) | ![Un service](docs/captures/services.png) |
 
 ```sh
 sudo add-apt-repository ppa:nourpon/eos

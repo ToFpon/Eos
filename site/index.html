@@ -125,6 +125,7 @@
       <a href="#programs">Programs</a>
       <a href="#add">Add</a>
       <a href="#system">System</a>
+      <a href="#services">Services</a>
       <a href="#install">Install</a>
       <a href="https://github.com/ToFpon/Eos">GitHub</a>
     </div>
@@ -201,6 +202,27 @@
         </ul>
       </div>
       <div class="shot"><img src="img/system.png" alt="A system program: your changes will make a personal copy" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<section id="services" style="background:var(--surface)">
+  <div class="wrap">
+    <span class="kicker">Session services</span>
+    <h2>Your systemd services, without the risk</h2>
+    <p class="sub">For experienced users, off by default: the systemd services of your session
+      (<code>systemctl --user</code>) — sync tools, mounts, your own scripts — next to your programs.</p>
+    <div class="row flip">
+      <div class="text">
+        <h3>Start, stop, read the log</h3>
+        <ul>
+          <li>Start at login or not, start, stop and restart, with Undo</li>
+          <li>Failed services stand out, with the last lines of their log</li>
+          <li>Essential ones (PipeWire, D-Bus, GNOME…) stay read-only</li>
+          <li>System services, which need root and can break the computer, are never touched</li>
+        </ul>
+      </div>
+      <div class="shot"><img src="img/services.png" alt="A session service: start at login, state, command, file and log" loading="lazy"></div>
     </div>
   </div>
 </section>

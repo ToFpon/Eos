@@ -24,11 +24,21 @@ class Feature:
     missing: str = ""                                 # ce qu'il faut installer
 
 
+def _systemd() -> bool:
+    from .backend.services import available
+    return available()
+
+
 FEATURES = [
     Feature("system_entries", tr("Programmes du système"),
             tr("Montrer aussi les programmes lancés pour tout le monde (/etc/xdg/autostart) : les couper ou les "
                "modifier en fait une copie personnelle, sans droits d'administrateur"),
             "computer-symbolic"),
+    Feature("user_services", tr("Services de session"),
+            tr("Pour les utilisateurs avertis : les services systemd de votre session (systemctl --user), à "
+               "activer, démarrer ou arrêter, avec leur journal ; les services essentiels restent en lecture seule"),
+            "system-run-symbolic", default=False, available=_systemd,
+            missing=tr("Demande systemd (systemctl)")),
     Feature("run_now", tr("Lancer maintenant"),
             tr("Un bouton dans la page d'un programme pour l'essayer tout de suite, sans fermer la session"),
             "media-playback-start-symbolic"),

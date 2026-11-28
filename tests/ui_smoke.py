@@ -29,8 +29,12 @@ from eos.app import EosApp  # noqa: E402
 from eos.backend import entries as en  # noqa: E402
 from eos.settings import settings  # noqa: E402
 from eos.ui import window as uiw  # noqa: E402
+from eos.backend import services as sv  # noqa: E402
+from fake_systemd import FakeSystemd  # noqa: E402
 
 uiw.all_apps = lambda: [a for a in Gio.AppInfo.get_all() if (a.get_id() or "").startswith("eos-demo-")]
+fake_sd = FakeSystemd()
+sv.run = fake_sd.run
 USER = en.user_dir()
 SYS = en.system_dirs()[0]
 errors: list = []
@@ -99,6 +103,8 @@ def _spy_toast(widget, text, button="", callback=None, timeout=4):
 
 
 uiw.toast = _spy_toast
+import eos.ui.services_ui as svui  # noqa: E402
+svui.toast = _spy_toast
 
 
 @step
@@ -342,6 +348,70 @@ def fonctionnalites(win):
     check(win.nav.get_visible_page().run_button.get_visible(), "« Lancer maintenant » revenu, en direct")
     win.nav.pop()
     yield Wait(0.6)
+
+
+@step
+def services_de_session(win):
+    lp = win.list_page
+    check(not lp.services.widget.get_visible(), "services de session : coupés par défaut")
+    features.set_enabled("user_services", True)
+    yield Wait(3, until=lambda: lp.services.loaded and lp.services.rows)
+    names = sorted(lp.services.rows)
+    check(names == ["rclone-drive.service", "sauvegarde.service", "syncthing.service"],
+          f"services à vous seulement (essentiels masqués) : {names}")
+    check("3" in lp.internal_row.get_subtitle(), "3 services essentiels comptés avec les programmes internes")
+    check(lp.services.rows["sauvegarde.service"].has_css_class("error"), "service en échec signalé")
+    # activer au démarrage, puis « Annuler »
+    lp.services.rows["rclone-drive.service"].switch.set_active(True)
+    yield Wait(3, until=lambda: fake_sd.units["rclone-drive.service"][0] == "enabled" and last_toast
+               and "rclone" in last_toast[-1][0])
+    check(fake_sd.units["rclone-drive.service"][0] == "enabled", "interrupteur : systemctl --user enable")
+    last_toast[-1][2]()
+    yield Wait(3, until=lambda: fake_sd.units["rclone-drive.service"][0] == "disabled")
+    check(fake_sd.units["rclone-drive.service"][0] == "disabled", "« Annuler » : disable")
+    # page d'un service en échec : journal, démarrer
+    win.open_service("sauvegarde.service")
+    yield Wait(3, until=lambda: "disque absent" in win.nav.get_visible_page().log.get_buffer().get_property("text"))
+    page = win.nav.get_visible_page()
+    check(isinstance(page, uiw.ServicePage if hasattr(uiw, "ServicePage") else object)
+          and "disque absent" in page.log.get_buffer().get_property("text"), "page du service : journal")
+    check(page.command_row.get_subtitle() == "/home/tof/scripts/sauvegarde.sh", "commande lue")
+    check(page.start_button.get_visible() and not page.stop_button.get_visible(), "en échec : « Démarrer »")
+    page.start_button.emit("clicked")
+    yield Wait(3, until=lambda: page.stop_button.get_visible())
+    check(fake_sd.units["sauvegarde.service"][1] == "active" and page.stop_button.get_visible(),
+          "« Démarrer » : en marche, « Arrêter » proposé")
+    win.nav.pop()
+    yield Wait(0.6)
+    # essentiels : visibles avec les programmes internes, en lecture seule
+    settings["show_internal"] = True
+    yield Wait(3, until=lambda: "pipewire.service" in lp.services.rows)
+    row = lp.services.rows.get("pipewire.service")
+    check(row is not None and row.lock.get_visible() and not row.switch.get_visible(), "essentiel : cadenas")
+    before = len(fake_sd.calls)
+    win.open_service("pipewire.service")
+    yield Wait(0.8)
+    page = win.nav.get_visible_page()
+    check(not page.enabled_row.get_sensitive() and not page.stop_button.get_visible()
+          and not page.restart_button.get_visible(), "page d'un essentiel : aucune commande")
+    win.service_action("pipewire.service", "stop")                  # même forcé : refusé
+    yield Wait(0.8)
+    check(not [c for c in fake_sd.calls[before:] if "stop" in c], "essentiel jamais arrêté")
+    for w in Gtk.Window.list_toplevels():
+        if isinstance(w, Adw.MessageDialog):
+            w.close()
+    win.nav.pop()
+    yield Wait(0.6)
+    settings["show_internal"] = False
+    lp.search_bar.set_search_mode(True)
+    lp.search.set_text("sync")
+    yield Wait(0.5)
+    check([r.get_title() for r in lp.services.rows.values() if r.get_visible()]
+          == ["Syncthing - Open Source Continuous File Sync"], "recherche dans les services")
+    lp.search_bar.set_search_mode(False)
+    features.set_enabled("user_services", False)
+    yield Wait(0.5)
+    check(not lp.services.widget.get_visible(), "fonctionnalité coupée : section masquée")
 
 
 @step

@@ -20,7 +20,7 @@ ouvre chaque journée dans l'Odyssée.
   `data/locale/en.po` et `de.po`, puis `msgfmt -c --statistics` et `msgcmp`.
 - Dialogues : de vraies fenêtres (`common.AlertDialog`, `common.DialogWindow`, `Adw.PreferencesWindow`,
   `Adw.AboutWindow`). Thème du système : `data/base.css` ne fait que de la mise en page.
-- Fonctionnalités facultatives dans `eos/features.py` (system_entries, run_now), consultées au moment de l'usage.
+- Fonctionnalités facultatives dans `eos/features.py` (system_entries, user_services, run_now), consultées au moment de l'usage.
 - Toute fonction passée à `idle_add` / `timeout_add` renvoie False (sauf répétition voulue).
 - Noms venus des fichiers : titres de lignes en TEXTE BRUT (`window.row_title` : `set_use_markup(False)` AVANT le
   titre ; « Tom & Jerry » s'affichait vide).
@@ -56,6 +56,17 @@ ouvre chaque journée dans l'Odyssée.
   application déjà au démarrage → sa page). Dossiers suivis par Gio.FileMonitor (relecture 250 ms après).
   Échap : recherche fermée, sinon page précédente ; Ctrl+N / F / S / W / Q / virgule, F1 et Ctrl+? (filet de
   Nausicaa pour QWERTZ).
+- Services de session (fonctionnalité `user_services`, COUPÉE par défaut, idée d'un utilisateur — choix de Tof :
+  seulement ceux de l'UTILISATEUR, jamais `systemctl` en root, ni même en lecture) : `backend/services.py` (sans
+  GTK, `run` remplaçable : `tests/fake_systemd.py`) — `list-unit-files` + `list-units --all` en `--plain
+  --no-legend`, LC_ALL=C ; montrés : activables, en marche ou en échec (pas les modèles « x@ », masqués,
+  statiques arrêtés) ; sans gestionnaire utilisateur, état inconnu mais liste quand même. ESSENTIELS (`ESSENTIAL` :
+  pipewire, wireplumber, dbus, gnome-*, org.freedesktop.*, gvfs-*, xdg-*, gpg-agent…) en lecture seule (`locked`,
+  refusé dans le moteur même), masqués avec les programmes internes. `ui/services_ui.py` : section de la liste,
+  `ServicePage` (démarrer à l'ouverture, état, Démarrer / Arrêter / Redémarrer, commande, fichier, journal
+  `journalctl --user -u`), `ServicesMixin` de la fenêtre ; TOUT systemctl dans un fil (`run_bg`), la plus récente
+  lecture gagne ; relu au retour sur la liste, après chaque action et quand ~/.config/systemd/user change.
+  « Annuler » : enable ↔ disable, start ↔ stop (pas de comparaison à l'état connu : la liste peut être en retard).
 - `app.py` : instance unique, une fenêtre, nom du processus « eos » (prctl).
 
 ## Tests
@@ -74,8 +85,9 @@ faux exécutables dans PATH — GIO ignore une application dont le programme man
 Captures : `LANGUAGE=fr xvfb-run -a -s "-screen 0 1400x1000x24" python3.12 tools/screenshot.py SORTIE.png
 [--dark] [--size=LxH] [--page=list|add|details] [--item=FICHIER] [--internal] [--search=TEXTE]
 [--prefs=general|features]`. README : `docs/captures/` en français (liste, sombre, programme, ajouter,
-fonctionnalites, en 640x780 / 640x520) ; site : `site/img/` en anglais, sombre sauf light.png (dark, light,
-details, add, system = `--page=details --item=eos-demo-calendar.desktop`, features).
+services = `--services --page=service`, fonctionnalites, en 640x780 / 640x620) ; site : `site/img/` en anglais, sombre sauf light.png (dark, light,
+details, add, system = `--page=details --item=eos-demo-calendar.desktop`, services, features). Noms de la démo
+en anglais : EOS_DEMO_EN (posé par screenshot.py avec LANGUAGE=en ; pas dans ui_smoke).
 
 ## Publication (comme Argos)
 
@@ -93,3 +105,4 @@ dpkg-buildpackage, lintian sans remarque, appstreamcli validate (note pédante).
 
 1. FAIT et publié en 0.1.0 (validé par Tof) : liste, programmes du système, ajout,
    modification, délai, terminal, lancer maintenant, annuler, traductions, paquet, site.
+2. FAIT (pour la 0.2.0, à publier sur « on publie ») : services de session (systemd utilisateur).

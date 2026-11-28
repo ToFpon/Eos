@@ -19,10 +19,12 @@ from ..backend import entries as en  # noqa: E402
 from ..i18n import ntr, tr  # noqa: E402
 from ..settings import settings  # noqa: E402
 from .common import alert, shown, toast  # noqa: E402
+from .services_ui import ServicePage, ServicesMixin, ServicesSection, hidden_text  # noqa: E402
 
 FALLBACK_ICON = "application-x-executable"
 REFRESH_MS = 250
 all_apps = Gio.AppInfo.get_all            # remplacé par les tests (applications de démonstration)
+__all__ = ["ServicePage"]
 
 
 def fold(text: str) -> str:
@@ -191,12 +193,17 @@ class ListPage(Adw.NavigationPage):
 
         self.system = Group(win, tr("Pour tout le monde"),
                             tr("Installés par le système : les couper ou les modifier ne touche que votre session"))
+        self.page.add(self.system.widget)
+        self.services = ServicesSection(win)
+        self.page.add(self.services.widget)
+        self.internal_group = Adw.PreferencesGroup()
         self.internal_row = Adw.SwitchRow(active=settings["show_internal"])
         row_title(self.internal_row, tr("Afficher les programmes internes"))
         self.internal_row.connect("notify::active",
                                   lambda r, *_: settings.__setitem__("show_internal", r.get_active()))
-        self.system.add_extra(self.internal_row)
-        self.page.add(self.system.widget)
+        self.internal_group.add(self.internal_row)
+        self.page.add(self.internal_group)
+        self._hidden_programs = 0
         self.stack.add_named(self.page, "list")
         self.no_result = Adw.StatusPage(icon_name="system-search-symbolic", title=tr("Aucun résultat"),
                                         description=tr("Essayez un autre mot"))
@@ -213,22 +220,39 @@ class ListPage(Adw.NavigationPage):
         self.user.fill(mine)
         self.system.fill(visible)
         self._sys_visible = features.enabled("system_entries") and bool(visible or hidden)
-        self._has_hidden = bool(hidden)
-        self.internal_row.set_subtitle(ntr(
-            "{n} service du bureau, d'un autre bureau ou d'un programme absent",
-            "{n} services du bureau, d'autres bureaux ou de programmes absents", len(hidden)).format(n=len(hidden)))
+        self._hidden_programs = len(hidden) if features.enabled("system_entries") else 0
         self.internal_row.set_active(internal_on)
+        self._sync_internal()
         self.apply_filter()
+
+    def fill_services(self, services):
+        self.services.fill(services)
+        self._sync_internal()
+        self.apply_filter()
+
+    def _sync_internal(self):
+        n_srv = self.services.hidden if self.win.services_on() else 0
+        parts = []
+        if self._hidden_programs:
+            parts.append(ntr("{n} service du bureau, d'un autre bureau ou d'un programme absent",
+                             "{n} services du bureau, d'autres bureaux ou de programmes absents",
+                             self._hidden_programs).format(n=self._hidden_programs))
+        if n_srv:
+            parts.append(hidden_text(n_srv))
+        self.internal_row.set_subtitle(" · ".join(parts))
+        self._has_hidden = bool(parts) or settings["show_internal"]
 
     def apply_filter(self):
         q = self.search.get_text().strip() if self.search_bar.get_search_mode() else ""
         n_user = self.user.filter(q)
         n_sys = self.system.filter(q) if features.enabled("system_entries") else 0
         self.empty_row.set_visible(not q and not self.user.rows)
-        self.internal_row.set_visible(self._has_hidden and not q)
+        n_srv = self.services.filter(q, matches) if self.win.services_on() else 0
+        self.internal_group.set_visible(self._has_hidden and not q)
         self.user.widget.set_visible(not q or n_user > 0)
         self.system.widget.set_visible(self._sys_visible and (not q or n_sys > 0))
-        self.stack.set_visible_child_name("none" if q and n_user + n_sys == 0 else "list")
+        self.services.widget.set_visible(self.win.services_on() and (not q or n_srv > 0))
+        self.stack.set_visible_child_name("none" if q and n_user + n_sys + n_srv == 0 else "list")
 
     def toggle_search(self):
         self.search_bar.set_search_mode(not self.search_bar.get_search_mode())
@@ -576,7 +600,7 @@ class AddPage(Adw.NavigationPage):
 
 # ------------------------------------------------------------------ fenêtre
 
-class MainWindow(Adw.ApplicationWindow):
+class MainWindow(ServicesMixin, Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=APP_NAME)
         self.set_default_size(settings["window_width"], settings["window_height"])
@@ -592,6 +616,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.nav.add(self.list_page)
         self.add_page = None
         self._monitors = []
+        self.init_services()
         self._refresh_id = 0
 
         from .shortcuts import shortcuts_window
@@ -612,6 +637,9 @@ class MainWindow(Adw.ApplicationWindow):
         settings.connect(self._on_setting)
         self.refresh()
         self._watch()
+        self.refresh_services()
+        self.nav.connect("popped", lambda *_: self.refresh_services() if self.nav.get_visible_page()
+                         is self.list_page else None)
 
     # --- données ---
 
@@ -646,6 +674,7 @@ class MainWindow(Adw.ApplicationWindow):
     def _on_setting(self, key, _value):
         if key in ("show_internal", "features"):
             self.list_page.fill(self.items)
+            self.refresh_services()
             page = self.nav.get_visible_page()
             if isinstance(page, DetailsPage):
                 page.refresh_item()
@@ -771,6 +800,7 @@ class MainWindow(Adw.ApplicationWindow):
             w, h = self.get_default_size()
             if w > 0 and h > 0:
                 settings["window_width"], settings["window_height"] = w, h
+        self.stop_services()
         for mon in self._monitors:
             mon.cancel()
         self._monitors = []
