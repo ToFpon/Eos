@@ -91,5 +91,5 @@ dpkg-buildpackage, lintian sans remarque, appstreamcli validate (note pédante).
 
 ## Feuille de route
 
-1. FAIT (0.1.0, à essayer chez Tof, à publier sur « on publie ») : liste, programmes du système, ajout,
+1. FAIT et publié en 0.1.0 (validé par Tof) : liste, programmes du système, ajout,
    modification, délai, terminal, lancer maintenant, annuler, traductions, paquet, site.

@@ -7,4 +7,4 @@ eos (0.1.0~noble1) noble; urgency=medium
   * Ajouter une application installée, un script ou une commande ;
     délai au démarrage, terminal, « Lancer maintenant », « Annuler ».
 
- -- Tof <nourpon@gmail.com>  Sat, 28 Nov 2026 09:25:51 +0000
+ -- Tof <nourpon@gmail.com>  Sat, 28 Nov 2026 09:36:30 +0000
