@@ -1,0 +1,95 @@
+# Éos — notes de travail
+
+Programmes lancés à l'ouverture de session (« autostart » de freedesktop), en GTK4 / libadwaita, en Python, dans la
+famille d'Odysseus, Ithaca, Nausicaa, Calypso, Télémaque, Sirène et Argos (même ossature : i18n, réglages,
+fonctionnalités, vrais dialogues, tests, paquet ; reprise de Sirène). Idée de Tof : l'équivalent d'Ignition
+(flattool/ignition, GJS, GNOME 50, Flatpak) pour Zorin, en .deb. Nom : Éos, l'Aurore « aux doigts de rose » qui
+ouvre chaque journée dans l'Odyssée.
+
+## Règles
+
+- Répondre à Tof en français, tutoiement, avis francs. Messages de commit en français.
+- Dossiers des dépôts chez Tof (la casse compte, dans les commandes à lui donner) : ~/argos, ~/Calypso,
+  ~/Ithaca, ~/Nausicaa, ~/Odysseus, ~/Sirene, ~/Telemaque, ~/eos (vérifier la casse chez lui : le dépôt est
+  ToFpon/Eos). Toujours donner les commandes complètes, `git pull` compris.
+- Cible : Zorin OS 18.1 (Ubuntu 24.04, GNOME 46, X11, GTK 4.14, libadwaita 1.5, Python 3.12). Pas d'API plus
+  récente (pas d'Adw.Dialog, Adw.AlertDialog, Adw.ButtonRow, Adw.Spinner…). Paquets apt seulement.
+- Travail directement sur main. Publier seulement sur « on publie ».
+- Le `python3` du bac à sable n'a pas `gi` : utiliser `python3.12`.
+- Tout texte visible passe par `tr()` / `ntr()`. Après modification : `python3 tools/update-pot.py`, compléter
+  `data/locale/en.po` et `de.po`, puis `msgfmt -c --statistics` et `msgcmp`.
+- Dialogues : de vraies fenêtres (`common.AlertDialog`, `common.DialogWindow`, `Adw.PreferencesWindow`,
+  `Adw.AboutWindow`). Thème du système : `data/base.css` ne fait que de la mise en page.
+- Fonctionnalités facultatives dans `eos/features.py` (system_entries, run_now), consultées au moment de l'usage.
+- Toute fonction passée à `idle_add` / `timeout_add` renvoie False (sauf répétition voulue).
+- Noms venus des fichiers : titres de lignes en TEXTE BRUT (`window.row_title` : `set_use_markup(False)` AVANT le
+  titre ; « Tom & Jerry » s'affichait vide).
+
+## Architecture
+
+- `backend/entries.py` (sans GTK, GLib.KeyFile ; testé par `test_entries`) :
+  - Dossiers lus à chaque appel (tests) : `user_dir()` = $XDG_CONFIG_HOME/autostart, `system_dirs()` =
+    $XDG_CONFIG_DIRS/autostart (le PREMIER gagne). Fichier perso du même nom = remplace celui du système (règle de
+    gnome-session) → `Item` (user, system ; kind user / system / override).
+  - Coupé = `Hidden=true` + `X-GNOME-Autostart-enabled=false` ; réactivé = clés retirées. Copie d'un programme du
+    système identique à lui (hors ces clés) → retirée (`comparable`), le système reprend.
+  - Délai : Exec = `sh -c "sleep N && exec …"` (tous les bureaux, aucun fichier à côté) ; relus aussi
+    `X-GNOME-Autostart-Delay` et les `.ignition_delay.sh` d'Ignition (`split_delay`). Commande montrée = argv
+    sans codes %U (`exec_argv`) joint par `shlex.join` ; la clé Exec n'est réécrite QUE si commande ou délai
+    changent (`set_command`). Écriture : guillemets doubles de la norme Desktop Entry, « % » doublé (`join_exec`).
+  - « Interne » (masqué sauf réglage `show_internal`) : programme du système NoDisplay, d'un autre bureau
+    (OnlyShowIn / NotShowIn d'après XDG_CURRENT_DESKTOP), TryExec absent, fichier illisible.
+  - Écriture sûre `write_safe` (nom caché `.eos-*` dans le dossier, fsync, `os.replace`, fsync du dossier ; droits
+    gardés ; lien symbolique gardé, sa cible remplacée). Nouveau fichier réservé en `O_EXCL` (`create`), nom tiré du
+    nom (`free_path` : ni chez vous ni dans le système, sinon il deviendrait une copie). Application ajoutée = son
+    identifiant (« org.gnome.Calendar.desktop »), champs minimaux (pas MimeType, Actions…), traductions du nom NON
+    reprises. Chaque opération rend un `Snapshot` (octets d'avant) → « Annuler » des notifications.
+  - Supprimer : programme à vous → corbeille (repli suppression) ; copie d'un programme du système → retirée
+    (« Rétablir l'original »).
+- `ui/window.py` : `MainWindow` (Adw.NavigationView) — `ListPage` (groupes « Pour vous » / « Pour tout le monde »
+  tenus à jour SANS reconstruction quand l'ordre ne change pas : défilement et focus gardés ; interrupteur par
+  ligne ; recherche sans accents ; ligne « Afficher les programmes internes »), `DetailsPage` (nom, description,
+  commande + choix d'un script — non exécutable : proposé de le rendre exécutable —, terminal, délai Adw.SpinRow,
+  « Lancer maintenant » par GLib.spawn_async, « Rétablir l'original » / « Supprimer », ligne « Fichier » ; page
+  quittée avec des changements valides = enregistrés, nouveau programme non ajouté = abandonné), `AddPage`
+  (« Un script ou un programme… », « Une commande… », applications de `all_apps()` — remplacé par les tests ;
+  application déjà au démarrage → sa page). Dossiers suivis par Gio.FileMonitor (relecture 250 ms après).
+  Échap : recherche fermée, sinon page précédente ; Ctrl+N / F / S / W / Q / virgule, F1 et Ctrl+? (filet de
+  Nausicaa pour QWERTZ).
+- `app.py` : instance unique, une fenêtre, nom du processus « eos » (prctl).
+
+## Tests
+
+```sh
+python3.12 -m unittest discover -s tests            # moteur (vrais fichiers, dossiers XDG jetables)
+xvfb-run -a python3.12 tests/ui_smoke.py             # doit finir par « Aucune erreur. »
+LANGUAGE=en … ; LANGUAGE=de …
+python3 -m pyflakes eos tests tools
+```
+
+`tests/demo.py` : session de démonstration (programmes perso / système / internes, applications avec icônes et
+faux exécutables dans PATH — GIO ignore une application dont le programme manque), noms anglais si LANGUAGE=en.
+À appeler AVANT d'importer Gtk.
+
+Captures : `LANGUAGE=fr xvfb-run -a -s "-screen 0 1400x1000x24" python3.12 tools/screenshot.py SORTIE.png
+[--dark] [--size=LxH] [--page=list|add|details] [--item=FICHIER] [--internal] [--search=TEXTE]
+[--prefs=general|features]`. README : `docs/captures/` en français (liste, sombre, programme, ajouter,
+fonctionnalites, en 640x780 / 640x520) ; site : `site/img/` en anglais, sombre sauf light.png (dark, light,
+details, add, system = `--page=details --item=eos-demo-calendar.desktop`, features).
+
+## Publication (comme Argos)
+
+Paquet, commande et module : `eos` (nom libre chez Debian sid et Ubuntu noble, vérifié le 28/11/2026). PPA
+`ppa:nourpon/eos` (créé par Tof) : `tools/ppa.sh` chez Tof (noble puis resolute, garde-fou « à » en fin de ligne
+du changelog, puis le site par `tools/site.sh`, dossier Eos des pages perso Free). Nouvelle version : version dans
+`eos/__init__.py`, `debian/eos.1`, `<release>` de la fiche AppStream, entrée de `debian/changelog` (« X~noble1 »,
+date RÉELLE — `date -R`), commit « Version X » sur main : `.github/workflows/release-deb.yml` publie le .deb.
+Site : `site/index.html` (anglais, tons aurore : nuit violette, rose, or ; Odysseus bleu, Ithaca violet,
+Nausicaa orange, Calypso turquoise, Télémaque vert, Sirène corail, Argos doré) ; version dans la pastille et
+l'accroche ; aucune ligne de plus de 512 caractères (lintian `source-is-missing`). Paquet vérifié ici :
+dpkg-buildpackage, lintian sans remarque, appstreamcli validate (note pédante).
+
+## Feuille de route
+
+1. FAIT (0.1.0, à essayer chez Tof, à publier sur « on publie ») : liste, programmes du système, ajout,
+   modification, délai, terminal, lancer maintenant, annuler, traductions, paquet, site.

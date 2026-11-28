@@ -1,0 +1,25 @@
+Source: eos
+Section: utils
+Priority: optional
+Maintainer: Tof <nourpon@gmail.com>
+Build-Depends: debhelper-compat (= 13), dh-python, python3:any
+Standards-Version: 4.6.2
+Homepage: https://github.com/ToFpon/Eos
+Vcs-Browser: https://github.com/ToFpon/Eos
+Vcs-Git: https://github.com/ToFpon/Eos.git
+Rules-Requires-Root: no
+
+Package: eos
+Architecture: all
+Depends: ${misc:Depends}, ${python3:Depends}, python3 (>= 3.10), python3-gi,
+ gir1.2-gtk-4.0 (>= 4.14), gir1.2-adw-1 (>= 1.5), gir1.2-glib-2.0
+Description: choose the programs started when you log in, on GNOME
+ Éos shows the programs started when you open your session, yours and the
+ system's (~/.config/autostart and /etc/xdg/autostart), each with a switch.
+ .
+ System programs are turned off or edited for you alone, through a personal
+ copy, without administrator rights, and restored in one click. An installed
+ application, a script or a command can be added, started a few seconds after
+ logging in or in a terminal, and tried right away. Every change can be undone.
+ .
+ The idea and the layout come from Ignition.

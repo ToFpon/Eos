@@ -1,0 +1,10 @@
+eos (0.1.0~noble1) noble; urgency=medium
+
+  * Première version : les programmes lancés à l'ouverture de session,
+    les vôtres et ceux du système, avec un interrupteur pour chacun.
+  * Programmes du système coupés ou modifiés pour vous seul (copie
+    personnelle, sans droits d'administrateur), rétablis d'un clic.
+  * Ajouter une application installée, un script ou une commande ;
+    délai au démarrage, terminal, « Lancer maintenant », « Annuler ».
+
+ -- Tof <nourpon@gmail.com>  Sat, 28 Nov 2026 09:25:51 +0000

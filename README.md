@@ -1,2 +1,72 @@
-# Eos
-Eos
+# Éos
+
+The programs started when you log in, on GNOME, in GTK4 / libadwaita — yours and the system's, each with a
+switch; add an application, a script or a command, delay it, try it right away.
+
+![Éos](docs/captures/sombre.png)
+
+- **Your programs and the system's** (`~/.config/autostart` and `/etc/xdg/autostart`), with a switch for each.
+- **System programs turned off or edited for you alone**, without administrator rights: Éos writes a personal
+  copy with the same name (what GNOME reads first); “Restore Original” removes it. The system file is never
+  touched. Desktop services and programs for other desktops stay hidden unless you ask for them.
+- **Add** an installed application, a script (made executable if needed) or a command.
+- **Delay** a program a few seconds after logging in, or open it **in a terminal**.
+- **Run Now** to try it without logging out, and **Undo** after every change.
+- Changes made elsewhere (another program, a text editor) show up right away.
+
+Website: https://tofmicro.pages-perso.free.fr/Eos/
+
+## Install
+
+Ubuntu 24.04 / 26.04, Zorin OS 18, Linux Mint 22:
+
+```sh
+sudo add-apt-repository ppa:nourpon/eos
+sudo apt update && sudo apt install eos
+```
+
+Other Debian-based distributions (Debian 13…): the .deb of the GitHub Releases, `sudo apt install ./eos_*_all.deb`.
+
+From the sources: `bin/eos` (needs python3-gi, GTK 4.14, libadwaita 1.5).
+
+## Credits
+
+The idea and the layout come from [Ignition](https://github.com/flattool/ignition) by flattool (GPL-3.0, GJS,
+GNOME 50 in Flatpak); Éos is a new program in Python for GNOME 46, packaged as a .deb.
+
+## License
+
+GPL-3.0-or-later.
+
+---
+
+# Éos (français)
+
+Les programmes lancés à l'ouverture de session, sous GNOME, en GTK4 / libadwaita : les vôtres et ceux du système,
+chacun avec son interrupteur ; ajouter une application, un script ou une commande, la retarder, l'essayer tout de
+suite.
+
+![Liste des programmes](docs/captures/liste.png)
+
+- **Vos programmes et ceux du système** (`~/.config/autostart` et `/etc/xdg/autostart`), un interrupteur pour
+  chacun.
+- **Programmes du système coupés ou modifiés pour vous seul**, sans droits d'administrateur : Éos écrit une copie
+  personnelle du même nom (celle que GNOME lit d'abord) ; « Rétablir l'original » la retire. Le fichier du
+  système n'est jamais touché. Les services du bureau et les programmes d'autres bureaux restent masqués, sauf
+  sur demande.
+- **Ajouter** une application installée, un script (rendu exécutable s'il le faut) ou une commande.
+- **Retarder** un programme de quelques secondes après l'ouverture de session, ou l'ouvrir **dans un terminal**.
+- **Lancer maintenant** pour l'essayer sans fermer la session, et **Annuler** après chaque changement.
+- Un changement fait ailleurs (autre programme, éditeur de texte) apparaît tout de suite.
+
+| Un programme | Ajouter |
+|---|---|
+| ![Un programme](docs/captures/programme.png) | ![Ajouter](docs/captures/ajouter.png) |
+
+```sh
+sudo add-apt-repository ppa:nourpon/eos
+sudo apt update && sudo apt install eos
+```
+
+Idée et présentation reprises d'[Ignition](https://github.com/flattool/ignition) (flattool, GPL-3.0) ; Éos est
+un nouveau programme en Python pour GNOME 46, en .deb.

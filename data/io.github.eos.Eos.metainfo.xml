@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.eos.Eos</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Éos</name>
+  <summary>Choose the programs started when you log in</summary>
+  <summary xml:lang="fr">Choisir les programmes lancés à l'ouverture de session</summary>
+  <summary xml:lang="de">Die Programme wählen, die beim Anmelden starten</summary>
+  <developer id="io.github.eos">
+    <name>Tof</name>
+  </developer>
+  <description>
+    <p>
+      Éos shows the programs started when you open your session, yours and the system's, and lets you turn
+      them on or off, edit them, delay them, or add an application, a script or a command.
+    </p>
+    <p xml:lang="fr">
+      Éos montre les programmes lancés à l'ouverture de votre session, les vôtres et ceux du système, et permet
+      de les activer ou de les couper, de les modifier, de les retarder, ou d'ajouter une application, un script
+      ou une commande.
+    </p>
+    <p xml:lang="de">
+      Éos zeigt die Programme, die beim Öffnen Ihrer Sitzung starten, Ihre eigenen und die des Systems, und
+      lässt Sie sie ein- oder ausschalten, bearbeiten, verzögern oder eine Anwendung, ein Skript oder einen
+      Befehl hinzufügen.
+    </p>
+    <ul>
+      <li>Your programs and the system's, with a switch for each</li>
+      <li>System programs turned off or edited for you alone, without administrator rights, and restored in one click</li>
+      <li>Add an installed application, a script or a command</li>
+      <li>Start a program a few seconds after logging in, or in a terminal</li>
+      <li>Try a program right away, and undo any change</li>
+    </ul>
+    <ul xml:lang="fr">
+      <li>Vos programmes et ceux du système, avec un interrupteur pour chacun</li>
+      <li>Programmes du système coupés ou modifiés pour vous seul, sans droits d'administrateur, et rétablis d'un clic</li>
+      <li>Ajouter une application installée, un script ou une commande</li>
+      <li>Lancer un programme quelques secondes après l'ouverture de session, ou dans un terminal</li>
+      <li>Essayer un programme tout de suite, et annuler chaque changement</li>
+    </ul>
+    <ul xml:lang="de">
+      <li>Ihre Programme und die des Systems, mit einem Schalter für jedes</li>
+      <li>Systemprogramme nur für Sie ausgeschaltet oder bearbeitet, ohne Administratorrechte, und mit einem Klick wiederhergestellt</li>
+      <li>Eine installierte Anwendung, ein Skript oder einen Befehl hinzufügen</li>
+      <li>Ein Programm einige Sekunden nach der Anmeldung oder in einem Terminal starten</li>
+      <li>Ein Programm sofort ausprobieren und jede Änderung rückgängig machen</li>
+    </ul>
+    <p>Idea and layout from Ignition (flattool).</p>
+  </description>
+  <url type="homepage">https://github.com/ToFpon/Eos</url>
+  <url type="vcs-browser">https://github.com/ToFpon/Eos</url>
+  <url type="bugtracker">https://github.com/ToFpon/Eos/issues</url>
+  <launchable type="desktop-id">io.github.eos.Eos.desktop</launchable>
+  <categories>
+    <category>Settings</category>
+    <category>DesktopSettings</category>
+  </categories>
+  <keywords>
+    <keyword>autostart</keyword>
+    <keyword>startup</keyword>
+    <keyword>login</keyword>
+    <keyword>session</keyword>
+  </keywords>
+  <provides>
+    <binary>eos</binary>
+  </provides>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-11-28">
+      <description>
+        <ul>
+          <li>First version: your programs and the system's, add an application, a script or a command, delay, terminal, run now, undo</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+</component>

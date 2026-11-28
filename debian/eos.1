@@ -1,0 +1,28 @@
+.TH EOS 1 "November 2026" "Éos 0.1.0" "User Commands"
+.SH NAME
+eos \- choose the programs started when you log in (Éos)
+.SH SYNOPSIS
+.B eos
+[\fIOPTION\fR]
+.SH DESCRIPTION
+Éos shows the programs started when you open your session, yours
+(\fI~/.config/autostart\fR) and the system's (\fI/etc/xdg/autostart\fR), and lets you turn them on or
+off, edit them, delay them, or add an application, a script or a command. System programs are turned
+off or edited for you alone, through a personal copy with the same name; restoring the original
+removes that copy. If Éos is already running, a new launch shows its window.
+.SH OPTIONS
+.TP
+.B \-\-version
+Show the version.
+.SH FILES
+.TP
+.I ~/.config/autostart/
+Programs started for you (and your copies of the system's).
+.TP
+.I /etc/xdg/autostart/
+Programs started for everyone (never changed by Éos).
+.TP
+.I ~/.config/eos/settings.json
+Preferences.
+.SH SEE ALSO
+https://github.com/ToFpon/Eos

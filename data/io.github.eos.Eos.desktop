@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Éos
+GenericName=Startup Applications
+GenericName[fr]=Applications au démarrage
+GenericName[de]=Startprogramme
+Comment=Choose the programs started when you log in
+Comment[fr]=Choisir les programmes lancés à l'ouverture de session
+Comment[de]=Die Programme wählen, die beim Anmelden starten
+Exec=eos
+Icon=io.github.eos.Eos
+Terminal=false
+Categories=GTK;GNOME;Settings;DesktopSettings;
+Keywords=autostart;startup;login;session;démarrage;Autostart;Anmeldung;
+StartupNotify=true

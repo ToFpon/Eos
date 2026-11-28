@@ -1,0 +1,5 @@
+debian/bin/eos usr/bin
+data/io.github.eos.Eos.desktop usr/share/applications
+data/io.github.eos.Eos.metainfo.xml usr/share/metainfo
+data/icons/hicolor/scalable/apps/io.github.eos.Eos.svg usr/share/icons/hicolor/scalable/apps
+data/icons/hicolor/symbolic/apps/io.github.eos.Eos-symbolic.svg usr/share/icons/hicolor/symbolic/apps
