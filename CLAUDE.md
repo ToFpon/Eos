@@ -67,6 +67,12 @@ ouvre chaque journée dans l'Odyssée.
   `journalctl --user -u`), `ServicesMixin` de la fenêtre ; TOUT systemctl dans un fil (`run_bg`), la plus récente
   lecture gagne ; relu au retour sur la liste, après chaque action et quand ~/.config/systemd/user change.
   « Annuler » : enable ↔ disable, start ↔ stop (pas de comparaison à l'état connu : la liste peut être en retard).
+- Programme lancé par systemd (question d'un utilisateur : Tracker est dans l'autostart ET en service) : clé
+  `X-GNOME-HiddenUnderSystemd=true` → sous GNOME (« GNOME » dans XDG_CURRENT_DESKTOP), gnome-session ignore
+  l'entrée, le service la remplace. `Item.systemd_unit()` : None (entrée normale), nom du service (même nom que
+  l'entrée, sinon que le programme ; cherché dans les dossiers d'unités, `services.unit_dirs`), "" si introuvable.
+  Ligne : pas d'interrupteur, mention « systemd » ; page : explication + « Voir le service » (fonctionnalité coupée :
+  proposée d'abord). Ailleurs que sous GNOME, l'entrée reste normale (elle sert).
 - `app.py` : instance unique, une fenêtre, nom du processus « eos » (prctl).
 
 ## Tests
@@ -106,3 +112,4 @@ dpkg-buildpackage, lintian sans remarque, appstreamcli validate (note pédante).
 1. FAIT et publié en 0.1.0 (validé par Tof) : liste, programmes du système, ajout,
    modification, délai, terminal, lancer maintenant, annuler, traductions, paquet, site.
 2. FAIT et publié en 0.2.0 (validé par Tof) : services de session (systemd utilisateur).
+3. FAIT (pour la 0.2.1, à publier sur « on publie ») : programmes lancés par systemd signalés.

@@ -111,7 +111,7 @@ svui.toast = _spy_toast
 def liste(win):
     lp = win.list_page
     check(len(rows(lp.user)) == 4, "pour vous : 4 programmes")
-    check(len(rows(lp.system)) == 4, "pour tout le monde : 4 programmes visibles (internes masqués)")
+    check(len(rows(lp.system)) == 5, "pour tout le monde : 5 programmes visibles (internes masqués)")
     check(lp.internal_row.get_visible() and "2" in lp.internal_row.get_subtitle(), "2 programmes internes masqués")
     chat = lp.user.rows["eos-demo-chat.desktop"]
     check(not chat.switch.get_active(), "programme coupé (Hidden=true) : interrupteur éteint")
@@ -119,10 +119,38 @@ def liste(win):
     check("20" in sync.get_subtitle(), "délai affiché dans la ligne")
     lp.internal_row.set_active(True)
     yield Wait(0.2)
-    check(len(rows(lp.system)) == 6, "programmes internes affichés sur demande")
+    check(len(rows(lp.system)) == 7, "programmes internes affichés sur demande")
     lp.internal_row.set_active(False)
     yield Wait(0.2)
-    check(len(rows(lp.system)) == 4 and not settings["show_internal"], "programmes internes masqués de nouveau")
+    check(len(rows(lp.system)) == 5 and not settings["show_internal"], "programmes internes masqués de nouveau")
+
+
+@step
+def lance_par_systemd(win):
+    lp = win.list_page
+    row = lp.system.rows["eos-demo-indexer.desktop"]
+    check(not row.switch.get_visible() and row.systemd.get_visible()
+          and "eos-demo-indexer.service" in row.get_subtitle(),
+          "lancé par systemd (X-GNOME-HiddenUnderSystemd) : pas d'interrupteur, nom du service")
+    win.open_details("eos-demo-indexer.desktop")
+    yield Wait(0.6)
+    page = win.nav.get_visible_page()
+    check(page.systemd_group.get_visible() and not page.enabled_row.get_sensitive(),
+          "page : explication, interrupteur grisé")
+    page.unit_button.emit("clicked")                    # fonctionnalité coupée : question
+    yield Wait(0.5)
+    dialogs = [w for w in Gtk.Window.list_toplevels() if isinstance(w, Adw.MessageDialog) and w.get_visible()]
+    check(len(dialogs) == 1, "« Voir le service » : propose d'activer les services de session")
+    for d in dialogs:
+        d.response("on")
+        d.close()
+    yield Wait(3, until=lambda: isinstance(win.nav.get_visible_page(), uiw.ServicePage))
+    page = win.nav.get_visible_page()
+    check(isinstance(page, uiw.ServicePage) and page.name == "eos-demo-indexer.service",
+          "activé : page du service ouverte")
+    features.set_enabled("user_services", False)
+    win.nav.pop_to_tag("list")
+    yield Wait(0.6)
 
 
 @step
@@ -357,7 +385,7 @@ def services_de_session(win):
     features.set_enabled("user_services", True)
     yield Wait(3, until=lambda: lp.services.loaded and lp.services.rows)
     names = sorted(lp.services.rows)
-    check(names == ["rclone-drive.service", "sauvegarde.service", "syncthing.service"],
+    check(names == ["eos-demo-indexer.service", "rclone-drive.service", "sauvegarde.service", "syncthing.service"],
           f"services à vous seulement (essentiels masqués) : {names}")
     check("3" in lp.internal_row.get_subtitle(), "3 services essentiels comptés avec les programmes internes")
     check(lp.services.rows["sauvegarde.service"].has_css_class("error"), "service en échec signalé")

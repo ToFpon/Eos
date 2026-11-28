@@ -16,6 +16,8 @@ switch; add an application, a script or a command, delay it, try it right away.
 - **Session services**, for experienced users (off by default, Preferences → Features): the systemd services of
   your session (`systemctl --user`) — start at login or not, start, stop, restart, with their log. Essential ones
   (PipeWire, D-Bus, GNOME…) stay read-only; system services (`systemctl` as root) are never touched.
+- Programs that GNOME starts through systemd instead of their autostart entry (Tracker, GNOME settings…) are
+  flagged “Started by systemd”, with a button to their service, instead of a switch that would do nothing.
 
 Website: https://tofmicro.pages-perso.free.fr/Eos/
 
@@ -65,6 +67,8 @@ suite.
   services systemd de votre session (`systemctl --user`) — démarrés à l'ouverture de session ou non, démarrer,
   arrêter, redémarrer, avec leur journal. Les essentiels (PipeWire, D-Bus, GNOME…) restent en lecture seule ; les
   services du système (`systemctl` en root) ne sont jamais touchés.
+- Les programmes que GNOME lance par systemd plutôt que par leur entrée d'autostart (Tracker, réglages de GNOME…)
+  sont signalés « Lancé par systemd », avec un bouton vers leur service, au lieu d'un interrupteur sans effet.
 
 | Un programme | Ajouter | Un service de session |
 |---|---|---|

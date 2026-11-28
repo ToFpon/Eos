@@ -28,6 +28,21 @@ ESSENTIAL = ("pipewire*", "wireplumber*", "filter-chain*", "pulseaudio*", "dbus*
              "glib-pacrunner*", "pk-debconf-helper*", "speech-dispatcher*", "app-*", "session-*")
 
 
+def unit_dirs() -> list[str]:
+    """Dossiers des unités systemd de l'utilisateur, dans l'ordre de systemd."""
+    home = os.path.expanduser("~")
+    conf = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    data = os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
+    dirs = [os.path.join(conf, "systemd", "user"), "/etc/systemd/user", os.path.join(data, "systemd", "user")]
+    dirs += [os.path.join(d, "systemd", "user")
+             for d in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if d]
+    return dirs + ["/usr/local/lib/systemd/user", "/usr/lib/systemd/user", "/lib/systemd/user"]
+
+
+def unit_exists(name: str) -> bool:
+    return any(os.path.exists(os.path.join(d, name)) for d in unit_dirs())
+
+
 def _default_run(args: list[str]) -> subprocess.CompletedProcess:
     env = dict(os.environ, LC_ALL="C", SYSTEMD_COLORS="0", SYSTEMD_PAGER="")
     return subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=TIMEOUT, env=env,

@@ -343,6 +343,12 @@ class Entry:
             return False
         return not (never and set(never) & set(desktops))
 
+    @property
+    def hidden_under_systemd(self) -> bool:
+        """`X-GNOME-HiddenUnderSystemd=true` : sous GNOME (session menée par systemd), gnome-session ignore cette
+        entrée, c'est un service systemd qui lance le programme (Tracker, réglages de GNOME…)."""
+        return self._bool("X-GNOME-HiddenUnderSystemd")
+
     def program_missing(self) -> bool:
         try_exec = self._str("TryExec")
         if not try_exec:
@@ -458,6 +464,23 @@ class Item:
         if e is None or self.user is not None:
             return False
         return bool(e.error) or e.no_display or not e.for_this_desktop(desktops) or e.program_missing()
+
+    def systemd_unit(self, desktops: Optional[list[str]] = None) -> Optional[str]:
+        """Programme lancé par systemd et pas par cette entrée (sous GNOME) : nom du service (« » s'il est
+        introuvable), sinon None. Service = même nom que l'entrée, sinon que le programme lancé."""
+        e = self.entry
+        desktops = current_desktops() if desktops is None else desktops
+        if not e.hidden_under_systemd or "GNOME" not in desktops:
+            return None
+        from .services import unit_exists
+        names = [os.path.splitext(self.file_id)[0] + ".service"]
+        try:
+            argv = exec_argv(e.exec)
+            if argv:
+                names.append(os.path.basename(argv[0]) + ".service")
+        except EntryError:
+            pass
+        return next((n for n in names if unit_exists(n)), "")
 
     def user_path(self) -> str:
         return self.user.path if self.user is not None else os.path.join(user_dir(), self.file_id)

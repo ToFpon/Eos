@@ -25,6 +25,9 @@ SYSTEM = {
     "eos-demo-keyring.desktop": ("Trousseau de clés : SSH", "Agent SSH du trousseau", "gnome-keyring-daemon",
                                  None, "NoDisplay=true\n"),
     "eos-demo-kde.desktop": ("Applet réseau (KDE)", "", "nm-applet", None, "OnlyShowIn=KDE;\n"),
+    # comme Tracker : lancé par systemd sous GNOME (X-GNOME-HiddenUnderSystemd), l'entrée ne sert qu'ailleurs
+    "eos-demo-indexer.desktop": ("Indexation des fichiers", "Prépare la recherche de fichiers", "indexeur",
+                                 ("#865e3c", "#63452c", "I"), "X-GNOME-HiddenUnderSystemd=true\n"),
 }
 USER = {
     "eos-demo-notes.desktop": ("Notes du matin", "Ouvre les notes du jour", "notes --aujourd-hui",
@@ -57,6 +60,7 @@ EN = {
     "Lecteur d'écran": "Screen Reader", "Lit l'écran à voix haute": "Reads the screen aloud",
     "Trousseau de clés : SSH": "Keyring: SSH", "Agent SSH du trousseau": "SSH agent of the keyring",
     "Applet réseau (KDE)": "Network Applet (KDE)",
+    "Indexation des fichiers": "File Indexing", "Prépare la recherche de fichiers": "Prepares the file search",
     "Notes du matin": "Morning Notes", "Ouvre les notes du jour": "Opens today's notes",
     "Synchronisation": "Sync", "Garde vos dossiers à jour sur tous vos appareils":
         "Keeps your folders up to date on all your devices",
@@ -106,9 +110,13 @@ def make(root: str = "") -> str:
     for fid, (name, comment, command, spec) in APPS.items():
         with open(os.path.join(share, "applications", fid), "w", encoding="utf-8") as fh:
             fh.write(_desktop(name, comment, command, icon(fid, spec), "Categories=Utility;\n"))
+    units = os.path.join(conf, "systemd", "user")
+    os.makedirs(units, exist_ok=True)
+    with open(os.path.join(units, "eos-demo-indexer.service"), "w", encoding="utf-8") as fh:
+        fh.write("[Unit]\nDescription=Indexation des fichiers\n\n[Service]\nExecStart=indexeur\n")
     bindir = os.path.join(root, "bin")              # GIO ignore une application dont le programme manque
     os.makedirs(bindir, exist_ok=True)
-    for prog in ("agenda-rappels", "mises-a-jour", "telephone-connect", "lecteur-ecran", "notes", "synchro",
+    for prog in ("agenda-rappels", "mises-a-jour", "telephone-connect", "lecteur-ecran", "indexeur", "notes", "synchro",
                  "discussion", "meteo", "musique", "courrier", "photos", "terminal", "fichiers"):
         path = os.path.join(bindir, prog)
         with open(path, "w") as fh:

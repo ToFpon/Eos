@@ -120,6 +120,19 @@ class ScanTest(Base):
         write(broken, "pas un fichier desktop \x00")
         self.assertEqual([it.file_id for it in en.scan()], ["broken.desktop"])
 
+    def test_hidden_under_systemd(self):
+        self.sysfile("tracker-miner-fs-3.desktop", "Name=Tracker\nExec=/usr/libexec/tracker-miner-fs-3\n"
+                     "X-GNOME-HiddenUnderSystemd=true\n")
+        self.sysfile("other.desktop", "Name=O\nExec=o\n")
+        units = os.path.join(self.home, "systemd", "user")
+        write(os.path.join(units, "tracker-miner-fs-3.service"), "[Service]\nExecStart=x\n")
+        items = {it.file_id: it for it in en.scan()}
+        self.assertEqual(items["tracker-miner-fs-3.desktop"].systemd_unit(), "tracker-miner-fs-3.service")
+        self.assertIsNone(items["other.desktop"].systemd_unit())
+        self.assertIsNone(items["tracker-miner-fs-3.desktop"].systemd_unit(["KDE"]))   # ailleurs : l'entrée sert
+        os.remove(os.path.join(units, "tracker-miner-fs-3.service"))
+        self.assertEqual(items["tracker-miner-fs-3.desktop"].systemd_unit(), "")       # service introuvable
+
     def test_disabled_keys(self):
         self.userfile("h.desktop", "Name=H\nExec=h\nHidden=true\n")
         self.userfile("g.desktop", "Name=G\nExec=g\nX-GNOME-Autostart-enabled=false\n")

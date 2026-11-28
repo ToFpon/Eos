@@ -70,6 +70,9 @@ def describe(item: en.Item) -> str:
         parts.append(ntr("après {n} seconde", "après {n} secondes", e.delay).format(n=e.delay))
     if item.kind == "override":
         parts.append(tr("modifié pour vous"))
+    unit = item.systemd_unit()
+    if unit is not None:
+        parts.append(tr("lancé par systemd : {unit}").format(unit=unit) if unit else tr("lancé par systemd"))
     return " · ".join(p for p in parts if p)
 
 
@@ -85,6 +88,10 @@ class EntryRow(Adw.ActionRow):
         self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
         self.switch.connect("notify::active", self._toggled)
         self.add_suffix(self.switch)
+        self.systemd = Gtk.Label(label="systemd", valign=Gtk.Align.CENTER, css_classes=["caption", "dim-label"],
+                                 tooltip_text=tr("Sous GNOME, c'est un service systemd qui le lance : cette entrée "
+                                                 "est ignorée"))
+        self.add_suffix(self.systemd)
         self.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
         self.connect("activated", lambda *_: self.win.open_details(self.item.file_id))
         self._quiet = False
@@ -100,6 +107,9 @@ class EntryRow(Adw.ActionRow):
         self.switch.set_tooltip_text(tr("Lancé à l'ouverture de session") if item.enabled
                                      else tr("Pas lancé à l'ouverture de session"))
         self.switch.update_property([Gtk.AccessibleProperty.LABEL], [shown(item.entry.name)])
+        managed = item.systemd_unit() is not None             # interrupteur sans effet sous GNOME : remplacé
+        self.switch.set_visible(not managed)
+        self.systemd.set_visible(managed)
 
     def _toggled(self, sw, *_):
         if self._quiet:
@@ -305,6 +315,18 @@ class DetailsPage(Adw.NavigationPage):
         main.add(self.enabled_row)
         page.add(main)
 
+        # programme lancé par systemd (X-GNOME-HiddenUnderSystemd) : l'entrée ne sert pas sous GNOME
+        self.systemd_group = Adw.PreferencesGroup()
+        self.systemd_row = Adw.ActionRow()
+        self.systemd_row.set_subtitle_lines(0)
+        self.systemd_row.add_prefix(Gtk.Image(icon_name="dialog-information-symbolic"))
+        self.unit_button = Gtk.Button(label=tr("Voir le service"), valign=Gtk.Align.CENTER)
+        self.unit_button.connect("clicked", lambda *_: self.win.open_unit(self._unit))
+        self.systemd_row.add_suffix(self.unit_button)
+        self.systemd_group.add(self.systemd_row)
+        page.add(self.systemd_group)
+        self._unit = None
+
         prog = Adw.PreferencesGroup(title=tr("Programme"))
         self.name_row = Adw.EntryRow(title=tr("Nom"))
         self.name_row.set_text(shown(self.original.name))
@@ -399,6 +421,15 @@ class DetailsPage(Adw.NavigationPage):
         }[kind])
         self.reset_button.set_visible(kind == "override")
         self.delete_button.set_visible(kind == "user")
+        self._unit = it.systemd_unit() if it is not None else None
+        self.systemd_group.set_visible(self._unit is not None)
+        if self._unit is not None:
+            row_title(self.systemd_row, tr("Lancé par systemd : {unit}").format(unit=self._unit) if self._unit
+                      else tr("Lancé par systemd"),
+                      tr("Sous GNOME, cette entrée est ignorée : c'est le service systemd qui lance le programme. "
+                         "Pour l'arrêter ou l'empêcher de démarrer, passez par le service."))
+            self.unit_button.set_visible(bool(self._unit))
+        self.enabled_row.set_sensitive(self._unit is None)
         self.run_button.set_visible(features.enabled("run_now"))
         self.file_group.set_visible(it is not None)
         if it is not None:
@@ -720,6 +751,41 @@ class MainWindow(ServicesMixin, Adw.ApplicationWindow):
         self.refresh()
         self.done(tr("« {name} » : original du système rétabli").format(name=shown(name)) if item.kind == "override"
                   else tr("« {name} » mis à la corbeille").format(name=shown(name)), snap)
+
+    def open_unit(self, unit: str):
+        """« Voir le service » d'un programme lancé par systemd : sa page dans « Services de session » (proposé
+        d'activer la fonctionnalité si elle est coupée)."""
+        if not unit:
+            return
+        if not self.services_on():
+            def answer(r):
+                if r == "on":
+                    features.set_enabled("user_services", True)
+                    self._open_unit_when_listed(unit, 50)
+            alert(self, tr("Afficher les services de session ?"),
+                  tr("Ce programme est lancé par le service systemd « {unit} ». Les services de session sont une "
+                     "fonctionnalité pour les utilisateurs avertis, coupée par défaut.").format(unit=unit),
+                  responses=(("cancel", tr("Annuler")), ("on", tr("Activer"))), default="on", suggested="on",
+                  callback=answer)
+            return
+        if self.find_service(unit) is not None:
+            self.open_service(unit)
+        else:
+            self.refresh_services()
+            self._open_unit_when_listed(unit, 50)
+
+    def _open_unit_when_listed(self, unit: str, tries: int):
+        def check():
+            nonlocal tries
+            if self.find_service(unit) is not None:
+                self.open_service(unit)
+                return False
+            tries -= 1
+            if tries <= 0:
+                toast(self, tr("Service « {unit} » introuvable").format(unit=unit))
+                return False
+            return True
+        GLib.timeout_add(100, check)
 
     def open_details(self, file_id: str):
         if self.find(file_id) is None:

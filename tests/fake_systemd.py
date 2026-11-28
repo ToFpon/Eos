@@ -25,6 +25,8 @@ class FakeSystemd:
             "gvfs-daemon.service": ["static", "active", "running", "Virtual filesystem service",
                                     "/usr/libexec/gvfsd", False],
             "modele@.service": ["disabled", "", "", "Modèle", "/usr/bin/x %i", True],
+            "eos-demo-indexer.service": ["static", "active", "running", "Indexation des fichiers", "/usr/bin/indexeur",
+                                         False],
             "cache.service": ["static", "inactive", "dead", "Nettoyage du cache", "/usr/bin/cache-clean", False],
         }
         self.journal = {"sauvegarde.service": "2026-11-28T08:00:01+0100 tof sauvegarde.sh[1234]: disque absent\n"
