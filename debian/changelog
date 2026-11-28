@@ -1,3 +1,14 @@
+eos (0.2.2~noble1) noble; urgency=medium
+
+  * « Garder le terminal ouvert à la fin » : une commande ouverte dans un
+    terminal ne se referme plus avant qu'on ait pu la lire.
+  * Suppression définitive en option, sans corbeille (« Annuler » marche
+    toujours).
+  * « Afficher les programmes internes » au-dessus de la liste qu'il
+    déplie.
+
+ -- Tof <nourpon@gmail.com>  Sat, 28 Nov 2026 15:37:02 +0000
+
 eos (0.2.1~noble1) noble; urgency=medium
 
   * Programmes que GNOME lance par systemd plutôt que par leur entrée

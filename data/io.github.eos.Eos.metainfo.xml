@@ -73,6 +73,15 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.2" date="2026-11-28">
+      <description>
+        <ul>
+          <li>“Keep the terminal open at the end”: a command opened in a terminal no longer closes before you can read it</li>
+          <li>Optional permanent deletion, without the trash (Undo still works)</li>
+          <li>“Show internal programs” sits above the system list it unfolds</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.1" date="2026-11-28">
       <description>
         <ul>

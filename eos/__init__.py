@@ -2,5 +2,5 @@
 
 APP_ID = "io.github.eos.Eos"
 APP_NAME = "Éos"
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 __version__ = VERSION

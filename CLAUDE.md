@@ -120,5 +120,5 @@ dpkg-buildpackage, lintian sans remarque, appstreamcli validate (note pédante).
    modification, délai, terminal, lancer maintenant, annuler, traductions, paquet, site.
 2. FAIT et publié en 0.2.0 (validé par Tof) : services de session (systemd utilisateur).
 3. FAIT et publié en 0.2.1 (validé par Tof) : programmes lancés par systemd signalés.
-4. FAIT (pour la 0.2.2, à publier sur « on publie ») : terminal gardé ouvert, suppression définitive en option,
+4. FAIT et publié en 0.2.2 (validé par Tof) : terminal gardé ouvert, suppression définitive en option,
    interrupteur des programmes internes au-dessus des listes.
