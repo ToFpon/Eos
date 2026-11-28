@@ -1,3 +1,11 @@
+eos (0.2.1~noble1) noble; urgency=medium
+
+  * Programmes que GNOME lance par systemd plutôt que par leur entrée
+    d'autostart (Tracker, réglages de GNOME…) : signalés « Lancé par
+    systemd », avec un bouton vers leur service, sans interrupteur inutile.
+
+ -- Tof <nourpon@gmail.com>  Sat, 28 Nov 2026 11:51:36 +0000
+
 eos (0.2.0~noble1) noble; urgency=medium
 
   * Services de session, pour les utilisateurs avertis (coupés par

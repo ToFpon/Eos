@@ -73,6 +73,13 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.1" date="2026-11-28">
+      <description>
+        <ul>
+          <li>Programs that GNOME starts through systemd instead of their autostart entry (Tracker, GNOME settings…) are flagged “Started by systemd”, with a button to their service</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-11-28">
       <description>
         <ul>
