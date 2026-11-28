@@ -117,6 +117,14 @@ def liste(win):
     check(not chat.switch.get_active(), "programme coupé (Hidden=true) : interrupteur éteint")
     sync = lp.user.rows["eos-demo-sync.desktop"]
     check("20" in sync.get_subtitle(), "délai affiché dans la ligne")
+    groups = []
+    child = lp.internal_group.get_parent()
+    c = child.get_first_child() if child is not None else None
+    while c is not None:
+        groups.append(c)
+        c = c.get_next_sibling()
+    check(groups.index(lp.internal_group) < groups.index(lp.system.widget),
+          "interrupteur des programmes internes au-dessus de la liste qu'il complète")
     lp.internal_row.set_active(True)
     yield Wait(0.2)
     check(len(rows(lp.system)) == 7, "programmes internes affichés sur demande")
@@ -319,6 +327,12 @@ def nouvelle_commande(win):
     page = win.nav.get_visible_page()
     check(page.is_new and not page.save_button.get_sensitive(), "nouvelle commande : « Ajouter » grisé")
     page.name_row.set_text("Mon script")
+    check(not page.keep_row.get_visible(), "« garder le terminal ouvert » caché sans terminal")
+    page.terminal_row.set_active(True)
+    yield Wait(0.2)
+    check(page.keep_row.get_visible() and page.keep_row.get_active(),
+          "terminal demandé : « garder le terminal ouvert » coché d'office")
+    page.terminal_row.set_active(False)
     page.command_row.set_text(f"touch {os.path.join(TMP, 'lance.txt')}")
     page.enabled_row.set_active(False)
     yield Wait(0.2)
@@ -357,6 +371,17 @@ def supprimer(win):
     last_toast[-1][2]()
     yield Wait(0.6)
     check(os.path.exists(path) and read(path) == before, "« Annuler » : remis tel quel")
+    settings["delete_permanently"] = True
+    trash = os.path.join(os.environ["XDG_DATA_HOME"], "Trash", "files")
+    in_trash = len(os.listdir(trash)) if os.path.isdir(trash) else 0
+    win.remove("mon-script.desktop")
+    yield Wait(0.4)
+    check(not os.path.exists(path) and (len(os.listdir(trash)) if os.path.isdir(trash) else 0) == in_trash,
+          "réglage « supprimer définitivement » : pas de corbeille")
+    last_toast[-1][2]()
+    yield Wait(0.4)
+    check(os.path.exists(path), "et « Annuler » le remet quand même")
+    settings["delete_permanently"] = False
 
 
 @step

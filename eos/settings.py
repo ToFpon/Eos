@@ -18,6 +18,7 @@ DEFAULTS: dict[str, Any] = {
     "window_height": 720,
     "window_maximized": False,
     "show_internal": False,         # entrées internes du système (NoDisplay, autre bureau) montrées
+    "delete_permanently": False,    # « Supprimer » sans passer par la corbeille (« Annuler » reste possible)
     "features": {},                 # fonctionnalités activées / désactivées (voir features.py)
 }
 

@@ -76,6 +76,15 @@ class ExecTest(Base):
         self.assertEqual(en.split_delay(en.build_exec("date +%H", 3)), (3, "date +%H"))
         self.assertEqual(en.exec_argv(en.build_exec("date +%H", 0)), ["date", "+%H"])
 
+    def test_keep_terminal_open(self):
+        for delay in (0, 7):
+            exe = en.build_exec("uname -r", delay, keep_open=True)
+            self.assertEqual(en.split_exec(exe), (delay, "uname -r", True))
+            argv = en.exec_argv(exe)
+            self.assertEqual(argv[:2], ["sh", "-c"])
+            self.assertIn("read -r _", argv[2])
+        self.assertEqual(en.split_exec(en.build_exec("x", 3)), (3, "x", False))
+
     def test_gnome_delay_and_ignition_script(self):
         self.assertEqual(en.split_delay("prog -x", 7), (7, "prog -x"))
         script = os.path.join(self.d, "x.ignition_delay.sh")
@@ -254,6 +263,27 @@ class OperationsTest(Base):
         self.assertFalse(os.path.exists(p))
         snap.restore()
         self.assertEqual(read(p), before)
+
+    def test_keep_open_only_with_terminal(self):
+        path, _ = en.create(en.Fields(name="K", comment="", command="uname -r", terminal=True, keep_open=True))
+        it = self.item(os.path.basename(path))
+        self.assertTrue(it.entry.keep_open and it.entry.terminal)
+        self.assertEqual(it.entry.command, "uname -r")
+        en.save_item(it, en.Fields(name="K", comment="", command="uname -r", terminal=False, keep_open=True))
+        self.assertFalse(self.item(os.path.basename(path)).entry.keep_open)     # sans terminal : rien à garder
+
+    def test_remove_permanently(self):
+        p = self.userfile("u.desktop", "Name=U\nExec=u\n")
+        before = read(p)
+        os.environ["XDG_DATA_HOME"] = os.path.join(self.d, "data")
+        try:
+            snap = en.remove(self.item("u.desktop"), permanently=True)
+            self.assertFalse(os.path.exists(p))
+            self.assertFalse(os.path.exists(os.path.join(self.d, "data", "Trash")))     # pas dans la corbeille
+            snap.restore()
+            self.assertEqual(read(p), before)
+        finally:
+            os.environ.pop("XDG_DATA_HOME", None)
 
     def test_remove_override_restores_system(self):
         self.sysfile("s.desktop", "Name=S\nExec=s\n")

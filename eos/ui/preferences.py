@@ -46,6 +46,13 @@ class PreferencesWindow(Adw.PreferencesWindow):
         look.add(_choice(tr("Langue"), "language", [tr("Comme le système")] + [LANGUAGE_NAMES[c] for c in codes[1:]],
                          codes, tr("Appliquée au prochain démarrage")))
         page.add(look)
+        remove = Adw.PreferencesGroup(title=tr("Supprimer"))
+        perm = Adw.SwitchRow(title=tr("Supprimer définitivement"), active=settings["delete_permanently"],
+                             subtitle=tr("Sans passer par la corbeille ; « Annuler » reste possible tant que la "
+                                         "notification est affichée"))
+        perm.connect("notify::active", lambda r, *_: settings.__setitem__("delete_permanently", r.get_active()))
+        remove.add(perm)
+        page.add(remove)
         system = Adw.PreferencesGroup(title=tr("Programmes du système"))
         internal = Adw.SwitchRow(title=tr("Afficher les programmes internes"), active=settings["show_internal"],
                                  subtitle=tr("Services du bureau (réseau, clavier, sons…), programmes d'un autre "

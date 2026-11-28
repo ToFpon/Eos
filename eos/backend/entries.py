@@ -34,6 +34,9 @@ SUFFIX = ".desktop"
 ENABLE_KEYS = ("Hidden", "X-GNOME-Autostart-enabled")
 FIELD_CODES = set("fFuUdDnNickvm")
 DELAY_RE = re.compile(r"sleep (\d+) && exec (.+)", re.S)
+# terminal gardé ouvert à la fin (sinon il se ferme aussitôt : « uname -r » ne montrait rien, retour d'un utilisateur)
+KEEP_RE = re.compile(r"(?:sleep (\d+) && )?(.+?); printf '\\n%s ' .+; read -r _", re.S)
+KEEP_MSG = "⏎"
 MAX_DELAY = 3600
 KF_FLAGS = GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS
 
@@ -127,12 +130,34 @@ def program_found(command: str) -> bool:
     return GLib.find_program_in_path(prog) is not None
 
 
-def build_exec(command: str, delay: int = 0) -> str:
+def keep_open_script(argv: list[str]) -> str:
+    """Commande, puis « ⏎ » et attente d'Entrée : le terminal reste ouvert pour lire ce qu'elle affiche."""
+    return f"{shlex.join(argv)}; printf '\\n%s ' {shlex.quote(KEEP_MSG)}; read -r _"
+
+
+def build_exec(command: str, delay: int = 0, keep_open: bool = False) -> str:
     argv = command_argv(command)
     delay = max(0, min(MAX_DELAY, int(delay)))
+    wait = f"sleep {delay} && " if delay else ""
+    if keep_open:
+        return join_exec(["sh", "-c", wait + keep_open_script(argv)])
     if delay:
-        return join_exec(["sh", "-c", f"sleep {delay} && exec {shlex.join(argv)}"])
+        return join_exec(["sh", "-c", f"{wait}exec {shlex.join(argv)}"])
     return join_exec(argv)
+
+
+def split_exec(exec_str: str, gnome_delay: int = 0) -> tuple[int, str, bool]:
+    """(délai, commande à montrer, terminal gardé ouvert) d'une clé Exec : nos enveloppes `sh -c "…"`."""
+    try:
+        argv = exec_argv(exec_str)
+    except EntryError:
+        return gnome_delay, exec_str, False
+    if len(argv) == 3 and argv[0] == "sh" and argv[1] == "-c":
+        m = KEEP_RE.fullmatch(argv[2])
+        if m:
+            return int(m.group(1) or 0), m.group(2), True
+    d, cmd = split_delay(exec_str, gnome_delay)
+    return d, cmd, False
 
 
 def split_delay(exec_str: str, gnome_delay: int = 0) -> tuple[int, str]:
@@ -329,12 +354,16 @@ class Entry:
     def command(self) -> str:
         return self.split()[1]
 
-    def split(self) -> tuple[int, str]:
+    @property
+    def keep_open(self) -> bool:
+        return self.split()[2]
+
+    def split(self) -> tuple[int, str, bool]:
         try:
             gnome = self.kf.get_integer(GROUP, "X-GNOME-Autostart-Delay")
         except GLib.Error:
             gnome = 0
-        return split_delay(self.exec, max(0, gnome))
+        return split_exec(self.exec, max(0, gnome))
 
     def for_this_desktop(self, desktops: Optional[list[str]] = None) -> bool:
         desktops = current_desktops() if desktops is None else desktops
@@ -419,10 +448,10 @@ class Entry:
         if icon:
             self.kf.set_string(GROUP, "Icon", icon)
 
-    def set_command(self, command: str, delay: int):
-        if self.split() == (delay, command):
+    def set_command(self, command: str, delay: int, keep_open: bool = False):
+        if self.split() == (delay, command, keep_open):
             return                              # rien de changé : la clé Exec reste telle quelle (%U compris)
-        self.kf.set_string(GROUP, "Exec", build_exec(command, delay))
+        self.kf.set_string(GROUP, "Exec", build_exec(command, delay, keep_open))
         for key in ("X-GNOME-Autostart-Delay", "TryExec"):
             try:
                 self.kf.remove_key(GROUP, key)
@@ -545,6 +574,7 @@ class Fields:
     delay: int = 0
     enabled: bool = True
     icon: str = ""
+    keep_open: bool = False         # terminal gardé ouvert à la fin (seulement avec `terminal`)
 
 
 def check(fields: Fields) -> str:
@@ -561,7 +591,7 @@ def check(fields: Fields) -> str:
 def _apply(e: Entry, f: Fields):
     e.set_name(f.name)
     e.set_comment(f.comment)
-    e.set_command(f.command.strip(), f.delay)
+    e.set_command(f.command.strip(), f.delay, f.keep_open and f.terminal)
     e.set_terminal(f.terminal)
     e.set_icon(f.icon)
     e.set_enabled(f.enabled)
@@ -628,8 +658,9 @@ def from_app(app_path: str) -> tuple[Fields, str]:
                   icon=app.icon), os.path.basename(app_path)
 
 
-def remove(item: Item) -> Snapshot:
-    """Programme à vous : à la corbeille. Copie d'un programme du système : retirée (le système reprend)."""
+def remove(item: Item, permanently: bool = False) -> Snapshot:
+    """Programme à vous : à la corbeille (définitivement : réglage `delete_permanently` ; « Annuler » marche
+    toujours, l'instantané garde les octets). Copie d'un programme du système : retirée (le système reprend)."""
     path = item.user_path()
     snap = Snapshot().keep(path)
     if item.user is None:
@@ -643,12 +674,12 @@ def remove(item: Item) -> Snapshot:
             snap.keep(delay_script)
     except EntryError:
         pass
-    if item.kind == "override":
+    if item.kind == "override" or permanently:
         os.remove(path)
     else:
         trash_or_delete(path)
     if delay_script and os.path.exists(delay_script):
-        trash_or_delete(delay_script)
+        os.remove(delay_script) if permanently else trash_or_delete(delay_script)
     return snap
 
 

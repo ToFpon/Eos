@@ -201,11 +201,8 @@ class ListPage(Adw.NavigationPage):
         self.user.add_extra(self.empty_row)
         self.page.add(self.user.widget)
 
-        self.system = Group(win, tr("Pour tout le monde"),
-                            tr("Installés par le système : les couper ou les modifier ne touche que votre session"))
-        self.page.add(self.system.widget)
-        self.services = ServicesSection(win)
-        self.page.add(self.services.widget)
+        # interrupteur des programmes internes AU-DESSUS des listes qu'il complète : en bas, il partait sous la
+        # liste dépliée et on le cherchait (retour d'un utilisateur)
         self.internal_group = Adw.PreferencesGroup()
         self.internal_row = Adw.SwitchRow(active=settings["show_internal"])
         row_title(self.internal_row, tr("Afficher les programmes internes"))
@@ -213,6 +210,11 @@ class ListPage(Adw.NavigationPage):
                                   lambda r, *_: settings.__setitem__("show_internal", r.get_active()))
         self.internal_group.add(self.internal_row)
         self.page.add(self.internal_group)
+        self.system = Group(win, tr("Pour tout le monde"),
+                            tr("Installés par le système : les couper ou les modifier ne touche que votre session"))
+        self.page.add(self.system.widget)
+        self.services = ServicesSection(win)
+        self.page.add(self.services.widget)
         self._hidden_programs = 0
         self.stack.add_named(self.page, "list")
         self.no_result = Adw.StatusPage(icon_name="system-search-symbolic", title=tr("Aucun résultat"),
@@ -347,6 +349,10 @@ class DetailsPage(Adw.NavigationPage):
         row_title(self.terminal_row, tr("Ouvrir dans un terminal"))
         self.terminal_row.set_subtitle(tr("Pour un script qui affiche quelque chose ou pose une question"))
         prog.add(self.terminal_row)
+        self.keep_row = Adw.SwitchRow(active=self.original.keep_open)
+        row_title(self.keep_row, tr("Garder le terminal ouvert à la fin"))
+        self.keep_row.set_subtitle(tr("Pour lire ce qu'affiche la commande ; Entrée le ferme"))
+        prog.add(self.keep_row)
         self.delay_row = Adw.SpinRow.new_with_range(0, en.MAX_DELAY, 1)
         row_title(self.delay_row, tr("Attendre avant de lancer"))
         self.delay_row.set_subtitle(tr("En secondes, après l'ouverture de session (0 : tout de suite)"))
@@ -383,8 +389,9 @@ class DetailsPage(Adw.NavigationPage):
         self.set_child(view)
         for row in (self.name_row, self.comment_row, self.command_row):
             row.connect("changed", lambda *_: self.sync())
-        for row in (self.enabled_row, self.terminal_row):
+        for row in (self.enabled_row, self.terminal_row, self.keep_row):
             row.connect("notify::active", lambda *_: self.sync())
+        self.terminal_row.connect("notify::active", self._terminal_toggled)
         self.delay_row.connect("notify::value", lambda *_: self.sync())
         self.connect("hidden", self._on_hidden)
         self.refresh_item()
@@ -394,18 +401,25 @@ class DetailsPage(Adw.NavigationPage):
     def _fields_of(item: en.Item) -> en.Fields:
         e = item.entry
         return en.Fields(name=e.name, comment=e.comment, command=e.command, terminal=e.terminal, delay=e.delay,
-                         enabled=e.enabled, icon=e.icon)
+                         enabled=e.enabled, icon=e.icon, keep_open=e.keep_open)
 
     def fields(self) -> en.Fields:
         return en.Fields(name=self.name_row.get_text(), comment=self.comment_row.get_text(),
                          command=self.command_row.get_text(), terminal=self.terminal_row.get_active(),
                          delay=int(self.delay_row.get_value()), enabled=self.enabled_row.get_active(),
-                         icon=self.original.icon)
+                         icon=self.original.icon,
+                         keep_open=self.terminal_row.get_active() and self.keep_row.get_active())
 
     def changed(self) -> bool:
         f, o = self.fields(), self.original
-        return (f.name.strip(), f.comment.strip(), f.command.strip(), f.terminal, f.delay, f.enabled) != \
-            (o.name.strip(), o.comment.strip(), o.command.strip(), o.terminal, o.delay, o.enabled)
+        return (f.name.strip(), f.comment.strip(), f.command.strip(), f.terminal, f.delay, f.enabled, f.keep_open) != \
+            (o.name.strip(), o.comment.strip(), o.command.strip(), o.terminal, o.delay, o.enabled, o.keep_open)
+
+    def _terminal_toggled(self, row, *_):
+        """Terminal demandé : gardé ouvert à la fin d'office (sinon il se referme aussitôt sur une commande courte —
+        « uname -r » ne montrait rien, retour d'un utilisateur) ; décochable."""
+        if row.get_active() and not self.original.terminal:
+            self.keep_row.set_active(True)
 
     def refresh_item(self):
         """Programme relu (enregistré ici ou changé ailleurs) : boutons et ligne « Fichier »."""
@@ -436,6 +450,7 @@ class DetailsPage(Adw.NavigationPage):
             self.file_row.set_subtitle(shown(it.entry.path))
 
     def sync(self):
+        self.keep_row.set_visible(self.terminal_row.get_active())
         f = self.fields()
         err = en.check(f)
         for row, key in ((self.name_row, "name"), (self.command_row, "command")):
@@ -536,6 +551,8 @@ class DetailsPage(Adw.NavigationPage):
         except en.EntryError:
             return
         if self.terminal_row.get_active():
+            if self.keep_row.get_active():
+                argv = ["sh", "-c", en.keep_open_script(argv)]
             argv = en.terminal_argv(argv)
         try:
             GLib.spawn_async(argv, working_directory=GLib.get_home_dir(),
@@ -741,7 +758,7 @@ class MainWindow(ServicesMixin, Adw.ApplicationWindow):
             return
         name = item.entry.name
         try:
-            snap = en.remove(item)
+            snap = en.remove(item, permanently=settings["delete_permanently"])
         except (OSError, GLib.Error) as e:
             alert(self, tr("Impossible de supprimer « {name} »").format(name=shown(name)), shown(str(e)))
             return
@@ -750,7 +767,8 @@ class MainWindow(ServicesMixin, Adw.ApplicationWindow):
             self.nav.pop_to_tag("list")
         self.refresh()
         self.done(tr("« {name} » : original du système rétabli").format(name=shown(name)) if item.kind == "override"
-                  else tr("« {name} » mis à la corbeille").format(name=shown(name)), snap)
+                  else (tr("« {name} » supprimé").format(name=shown(name)) if settings["delete_permanently"]
+                        else tr("« {name} » mis à la corbeille").format(name=shown(name))), snap)
 
     def open_unit(self, unit: str):
         """« Voir le service » d'un programme lancé par systemd : sa page dans « Services de session » (proposé

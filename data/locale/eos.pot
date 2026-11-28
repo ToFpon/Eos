@@ -19,7 +19,7 @@ msgstr ""
 msgid "Les programmes lancés à l'ouverture de session"
 msgstr ""
 
-#: eos/features.py:33 eos/ui/preferences.py:49
+#: eos/features.py:33 eos/ui/preferences.py:56
 msgid "Programmes du système"
 msgstr ""
 
@@ -35,7 +35,7 @@ msgstr ""
 msgid "Pour les utilisateurs avertis : les services systemd de votre session (systemctl --user), à activer, démarrer ou arrêter, avec leur journal ; les services essentiels restent en lecture seule"
 msgstr ""
 
-#: eos/features.py:42 eos/ui/window.py:359
+#: eos/features.py:42 eos/ui/window.py:365
 msgid "Lancer maintenant"
 msgstr ""
 
@@ -83,19 +83,31 @@ msgstr ""
 msgid "Appliquée au prochain démarrage"
 msgstr ""
 
-#: eos/ui/preferences.py:50 eos/ui/window.py:211
-msgid "Afficher les programmes internes"
+#: eos/ui/preferences.py:49 eos/ui/window.py:372
+msgid "Supprimer"
+msgstr ""
+
+#: eos/ui/preferences.py:50
+msgid "Supprimer définitivement"
 msgstr ""
 
 #: eos/ui/preferences.py:51
+msgid "Sans passer par la corbeille ; « Annuler » reste possible tant que la notification est affichée"
+msgstr ""
+
+#: eos/ui/preferences.py:57 eos/ui/window.py:208
+msgid "Afficher les programmes internes"
+msgstr ""
+
+#: eos/ui/preferences.py:58
 msgid "Services du bureau (réseau, clavier, sons…), programmes d'un autre bureau ou absents : les couper peut gêner la session"
 msgstr ""
 
-#: eos/ui/preferences.py:64
+#: eos/ui/preferences.py:71
 msgid "Fonctionnalités"
 msgstr ""
 
-#: eos/ui/preferences.py:66
+#: eos/ui/preferences.py:73
 msgid "Chaque fonctionnalité s'active ou se coupe tout de suite, sans redémarrer Éos"
 msgstr ""
 
@@ -139,11 +151,11 @@ msgstr ""
 msgid "État"
 msgstr ""
 
-#: eos/ui/services_ui.py:197 eos/ui/window.py:337
+#: eos/ui/services_ui.py:197 eos/ui/window.py:339
 msgid "Commande"
 msgstr ""
 
-#: eos/ui/services_ui.py:201 eos/ui/window.py:374
+#: eos/ui/services_ui.py:201 eos/ui/window.py:380
 msgid "Fichier"
 msgstr ""
 
@@ -209,7 +221,7 @@ msgstr ""
 msgid "Journal illisible"
 msgstr ""
 
-#: eos/ui/services_ui.py:321 eos/ui/window.py:726 eos/ui/window.py:523 eos/ui/window.py:768
+#: eos/ui/services_ui.py:321 eos/ui/window.py:743 eos/ui/window.py:538 eos/ui/window.py:786
 msgid "Annuler"
 msgstr ""
 
@@ -249,7 +261,7 @@ msgstr ""
 msgid "Fenêtre"
 msgstr ""
 
-#: eos/ui/shortcuts.py:19 eos/ui/window.py:169 eos/ui/window.py:561
+#: eos/ui/shortcuts.py:19 eos/ui/window.py:169 eos/ui/window.py:578
 msgid "Ajouter un programme"
 msgstr ""
 
@@ -301,51 +313,59 @@ msgstr ""
 msgid "Une application, un script ou une commande, lancé à chaque ouverture de session"
 msgstr ""
 
-#: eos/ui/window.py:204
+#: eos/ui/window.py:213
 msgid "Pour tout le monde"
 msgstr ""
 
-#: eos/ui/window.py:205
+#: eos/ui/window.py:214
 msgid "Installés par le système : les couper ou les modifier ne touche que votre session"
 msgstr ""
 
-#: eos/ui/window.py:314
+#: eos/ui/window.py:316
 msgid "Lancer à l'ouverture de session"
 msgstr ""
 
-#: eos/ui/window.py:347
+#: eos/ui/window.py:349
 msgid "Ouvrir dans un terminal"
 msgstr ""
 
-#: eos/ui/window.py:348
+#: eos/ui/window.py:350
 msgid "Pour un script qui affiche quelque chose ou pose une question"
 msgstr ""
 
-#: eos/ui/window.py:351
+#: eos/ui/window.py:353
+msgid "Garder le terminal ouvert à la fin"
+msgstr ""
+
+#: eos/ui/window.py:354
+msgid "Pour lire ce qu'affiche la commande ; Entrée le ferme"
+msgstr ""
+
+#: eos/ui/window.py:357
 msgid "Attendre avant de lancer"
 msgstr ""
 
-#: eos/ui/window.py:352
+#: eos/ui/window.py:358
 msgid "En secondes, après l'ouverture de session (0 : tout de suite)"
 msgstr ""
 
-#: eos/ui/window.py:448
+#: eos/ui/window.py:463
 msgid "Commande incomplète : un guillemet n'est pas refermé"
 msgstr ""
 
-#: eos/ui/window.py:572
+#: eos/ui/window.py:589
 msgid "Un script ou un programme…"
 msgstr ""
 
-#: eos/ui/window.py:572
+#: eos/ui/window.py:589
 msgid "Choisir un fichier exécutable"
 msgstr ""
 
-#: eos/ui/window.py:578
+#: eos/ui/window.py:595
 msgid "Une commande…"
 msgstr ""
 
-#: eos/ui/window.py:578
+#: eos/ui/window.py:595
 msgid "Écrire la commande à lancer"
 msgstr ""
 
@@ -369,79 +389,75 @@ msgstr ""
 msgid "Rechercher un programme"
 msgstr ""
 
-#: eos/ui/window.py:218
+#: eos/ui/window.py:220
 msgid "Aucun résultat"
 msgstr ""
 
-#: eos/ui/window.py:219
+#: eos/ui/window.py:221
 msgid "Essayez un autre mot"
 msgstr ""
 
-#: eos/ui/window.py:288 eos/ui/window.py:305 eos/ui/window.py:457
+#: eos/ui/window.py:290 eos/ui/window.py:307 eos/ui/window.py:472
 msgid "Nouveau programme"
 msgstr ""
 
-#: eos/ui/window.py:323
+#: eos/ui/window.py:325
 msgid "Voir le service"
 msgstr ""
 
-#: eos/ui/window.py:330
+#: eos/ui/window.py:332
 msgid "Programme"
 msgstr ""
 
-#: eos/ui/window.py:331
+#: eos/ui/window.py:333
 msgid "Nom"
 msgstr ""
 
-#: eos/ui/window.py:334
+#: eos/ui/window.py:336
 msgid "Description"
 msgstr ""
 
-#: eos/ui/window.py:340 eos/ui/window.py:499
+#: eos/ui/window.py:342 eos/ui/window.py:514
 msgid "Choisir un script ou un programme"
 msgstr ""
 
-#: eos/ui/window.py:362
+#: eos/ui/window.py:368
 msgid "Rétablir l'original"
 msgstr ""
 
-#: eos/ui/window.py:363
+#: eos/ui/window.py:369
 msgid "Retirer votre copie : le programme du système reprend"
 msgstr ""
 
-#: eos/ui/window.py:366
-msgid "Supprimer"
-msgstr ""
-
-#: eos/ui/window.py:376
+#: eos/ui/window.py:382
 msgid "Ouvrir le dossier"
 msgstr ""
 
-#: eos/ui/window.py:429
+#: eos/ui/window.py:443
 msgid "Sous GNOME, cette entrée est ignorée : c'est le service systemd qui lance le programme. Pour l'arrêter ou l'empêcher de démarrer, passez par le service."
 msgstr ""
 
-#: eos/ui/window.py:450
+#: eos/ui/window.py:465
 msgid "⚠ Programme introuvable : vérifiez son nom ou son chemin"
 msgstr ""
 
-#: eos/ui/window.py:452
+#: eos/ui/window.py:467
 msgid "La commande est lancée telle quelle, sans shell : pour « | », « && » ou « > », passez par un script"
 msgstr ""
 
-#: eos/ui/window.py:520
+#: eos/ui/window.py:535
 msgid "Ce fichier n'est pas exécutable"
 msgstr ""
 
-#: eos/ui/window.py:565
+#: eos/ui/window.py:582
 msgid "Rechercher une application"
 msgstr ""
 
-#: eos/ui/window.py:584
+#: eos/ui/window.py:601
 msgid "Applications"
 msgstr ""
 
-#: eos/ui/window.py:765
+#: eos/ui/window.py:783
 msgid "Afficher les services de session ?"
 msgstr ""
 
@@ -455,47 +471,47 @@ msgstr[1] ""
 msgid "Menu principal"
 msgstr ""
 
-#: eos/ui/window.py:292
+#: eos/ui/window.py:294
 msgid "Ajouter"
 msgstr ""
 
-#: eos/ui/window.py:292 eos/ui/window.py:469
+#: eos/ui/window.py:294 eos/ui/window.py:484
 msgid "Enregistrer"
 msgstr ""
 
-#: eos/ui/window.py:417
+#: eos/ui/window.py:431
 msgid "Programme à vous"
 msgstr ""
 
-#: eos/ui/window.py:418
+#: eos/ui/window.py:432
 msgid "Programme du système : vos changements en feront une copie personnelle"
 msgstr ""
 
-#: eos/ui/window.py:419
+#: eos/ui/window.py:433
 msgid "Programme du système, modifié pour vous"
 msgstr ""
 
-#: eos/ui/window.py:420
+#: eos/ui/window.py:434
 msgid "Nouveau programme, lancé à chaque ouverture de votre session"
 msgstr ""
 
-#: eos/ui/window.py:428
+#: eos/ui/window.py:442
 msgid "Lancé par systemd"
 msgstr ""
 
-#: eos/ui/window.py:478
+#: eos/ui/window.py:493
 msgid "Modifications enregistrées"
 msgstr ""
 
-#: eos/ui/window.py:480
+#: eos/ui/window.py:495
 msgid "Impossible d'enregistrer"
 msgstr ""
 
-#: eos/ui/window.py:494
+#: eos/ui/window.py:509
 msgid "Modifications abandonnées : nom ou commande manquant"
 msgstr ""
 
-#: eos/ui/window.py:548
+#: eos/ui/window.py:565
 msgid "« {name} » lancé"
 msgstr ""
 
@@ -503,72 +519,76 @@ msgstr ""
 msgid "lancé par systemd : {unit}"
 msgstr ""
 
-#: eos/ui/window.py:247
+#: eos/ui/window.py:249
 msgid "{n} service du bureau, d'un autre bureau ou d'un programme absent"
 msgid_plural "{n} services du bureau, d'autres bureaux ou de programmes absents"
 msgstr[0] ""
 msgstr[1] ""
 
-#: eos/ui/window.py:521
+#: eos/ui/window.py:536
 msgid "Pour être lancé à l'ouverture de session, « {name} » doit pouvoir s'exécuter."
 msgstr ""
 
-#: eos/ui/window.py:721
+#: eos/ui/window.py:738
 msgid "Impossible d'annuler"
 msgstr ""
 
-#: eos/ui/window.py:752
+#: eos/ui/window.py:769
 msgid "« {name} » : original du système rétabli"
 msgstr ""
 
-#: eos/ui/window.py:753
-msgid "« {name} » mis à la corbeille"
-msgstr ""
-
-#: eos/ui/window.py:766
+#: eos/ui/window.py:784
 msgid "Ce programme est lancé par le service systemd « {unit} ». Les services de session sont une fonctionnalité pour les utilisateurs avertis, coupée par défaut."
 msgstr ""
 
-#: eos/ui/window.py:807
+#: eos/ui/window.py:825
 msgid "« {name} » est déjà dans la liste"
 msgstr ""
 
-#: eos/ui/window.py:427
+#: eos/ui/window.py:441
 msgid "Lancé par systemd : {unit}"
 msgstr ""
 
-#: eos/ui/window.py:523
+#: eos/ui/window.py:538
 msgid "Le rendre exécutable"
 msgstr ""
 
-#: eos/ui/window.py:545
+#: eos/ui/window.py:562
 msgid "Impossible de lancer « {name} »"
 msgstr ""
 
-#: eos/ui/window.py:735
+#: eos/ui/window.py:752
 msgid "Impossible de changer « {name} »"
 msgstr ""
 
-#: eos/ui/window.py:746
+#: eos/ui/window.py:763
 msgid "Impossible de supprimer « {name} »"
 msgstr ""
 
-#: eos/ui/window.py:768
+#: eos/ui/window.py:770
+msgid "« {name} » supprimé"
+msgstr ""
+
+#: eos/ui/window.py:771
+msgid "« {name} » mis à la corbeille"
+msgstr ""
+
+#: eos/ui/window.py:786
 msgid "Activer"
 msgstr ""
 
-#: eos/ui/window.py:785
+#: eos/ui/window.py:803
 msgid "Service « {unit} » introuvable"
 msgstr ""
 
-#: eos/ui/window.py:471
+#: eos/ui/window.py:486
 msgid "« {name} » sera lancé à l'ouverture de session"
 msgstr ""
 
-#: eos/ui/window.py:472
+#: eos/ui/window.py:487
 msgid "« {name} » ajouté, coupé pour l'instant"
 msgstr ""
 
-#: eos/ui/window.py:517
+#: eos/ui/window.py:532
 msgid "Impossible de le rendre exécutable"
 msgstr ""

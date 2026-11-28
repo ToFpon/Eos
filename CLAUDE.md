@@ -73,6 +73,13 @@ ouvre chaque journée dans l'Odyssée.
   l'entrée, sinon que le programme ; cherché dans les dossiers d'unités, `services.unit_dirs`), "" si introuvable.
   Ligne : pas d'interrupteur, mention « systemd » ; page : explication + « Voir le service » (fonctionnalité coupée :
   proposée d'abord). Ailleurs que sous GNOME, l'entrée reste normale (elle sert).
+- Retours de l'utilisateur allemand (0.2.1) : « Ouvrir dans un terminal » avec `uname -r` ne montrait RIEN (le
+  terminal se referme dès la fin de la commande) → « Garder le terminal ouvert à la fin » (`Fields.keep_open`, coché
+  d'office quand on demande le terminal, seulement avec lui) = `sh -c "[sleep N && ]ARGS; printf '\n%s ' '⏎';
+  read -r _"` (`keep_open_script`, relu par `KEEP_RE` / `split_exec` : (délai, commande, gardé)) ; aussi pour
+  « Lancer maintenant ». Réglage `delete_permanently` (coupé par défaut, Préférences → Général → Supprimer) :
+  `remove(permanently=True)`, « Annuler » marche toujours (Snapshot). Interrupteur « Afficher les programmes
+  internes » AU-DESSUS de « Pour tout le monde » (en bas, il partait sous la liste dépliée).
 - `app.py` : instance unique, une fenêtre, nom du processus « eos » (prctl).
 
 ## Tests
@@ -113,3 +120,5 @@ dpkg-buildpackage, lintian sans remarque, appstreamcli validate (note pédante).
    modification, délai, terminal, lancer maintenant, annuler, traductions, paquet, site.
 2. FAIT et publié en 0.2.0 (validé par Tof) : services de session (systemd utilisateur).
 3. FAIT et publié en 0.2.1 (validé par Tof) : programmes lancés par systemd signalés.
+4. FAIT (pour la 0.2.2, à publier sur « on publie ») : terminal gardé ouvert, suppression définitive en option,
+   interrupteur des programmes internes au-dessus des listes.
