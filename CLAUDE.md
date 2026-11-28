@@ -105,4 +105,4 @@ dpkg-buildpackage, lintian sans remarque, appstreamcli validate (note pédante).
 
 1. FAIT et publié en 0.1.0 (validé par Tof) : liste, programmes du système, ajout,
    modification, délai, terminal, lancer maintenant, annuler, traductions, paquet, site.
-2. FAIT (pour la 0.2.0, à publier sur « on publie ») : services de session (systemd utilisateur).
+2. FAIT et publié en 0.2.0 (validé par Tof) : services de session (systemd utilisateur).

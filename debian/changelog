@@ -1,3 +1,13 @@
+eos (0.2.0~noble1) noble; urgency=medium
+
+  * Services de session, pour les utilisateurs avertis (coupés par
+    défaut) : les services systemd de votre session (systemctl --user),
+    démarrés à l'ouverture de session ou non, démarrer, arrêter,
+    redémarrer, avec leur journal ; les essentiels restent en lecture
+    seule, ceux du système ne sont jamais touchés.
+
+ -- Tof <nourpon@gmail.com>  Sat, 28 Nov 2026 09:55:13 +0000
+
 eos (0.1.0~noble1) noble; urgency=medium
 
   * Première version : les programmes lancés à l'ouverture de session,

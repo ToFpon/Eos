@@ -31,6 +31,7 @@
       <li>Add an installed application, a script or a command</li>
       <li>Start a program a few seconds after logging in, or in a terminal</li>
       <li>Try a program right away, and undo any change</li>
+      <li>For experienced users: the systemd services of your session, essential ones read-only</li>
     </ul>
     <ul xml:lang="fr">
       <li>Vos programmes et ceux du système, avec un interrupteur pour chacun</li>
@@ -38,6 +39,7 @@
       <li>Ajouter une application installée, un script ou une commande</li>
       <li>Lancer un programme quelques secondes après l'ouverture de session, ou dans un terminal</li>
       <li>Essayer un programme tout de suite, et annuler chaque changement</li>
+      <li>Pour les utilisateurs avertis : les services systemd de votre session, les essentiels en lecture seule</li>
     </ul>
     <ul xml:lang="de">
       <li>Ihre Programme und die des Systems, mit einem Schalter für jedes</li>
@@ -45,6 +47,7 @@
       <li>Eine installierte Anwendung, ein Skript oder einen Befehl hinzufügen</li>
       <li>Ein Programm einige Sekunden nach der Anmeldung oder in einem Terminal starten</li>
       <li>Ein Programm sofort ausprobieren und jede Änderung rückgängig machen</li>
+      <li>Für erfahrene Benutzer: die systemd-Dienste Ihrer Sitzung, wichtige schreibgeschützt</li>
     </ul>
     <p>Idea and layout from Ignition (flattool).</p>
   </description>
@@ -70,6 +73,13 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.0" date="2026-11-28">
+      <description>
+        <ul>
+          <li>Session services, for experienced users (off by default): the systemd services of your session (systemctl --user), start at login or not, start, stop, restart, with their log; essential ones stay read-only</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-11-28">
       <description>
         <ul>
