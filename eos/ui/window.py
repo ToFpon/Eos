@@ -217,7 +217,8 @@ class ListPage(Adw.NavigationPage):
                             tr("Installés par le système : les couper ou les modifier ne touche que votre session"))
         self.page.add(self.system.widget)
         self.services = ServicesSection(win)
-        self.page.add(self.services.widget)
+        for g in self.services.groups:
+            self.page.add(g)
         self._hidden_programs = 0
         self.stack.add_named(self.page, "list")
         self.no_result = Adw.StatusPage(icon_name="system-search-symbolic", title=tr("Aucun résultat"),
@@ -266,7 +267,7 @@ class ListPage(Adw.NavigationPage):
         self.internal_group.set_visible(self._has_hidden and not q)
         self.user.widget.set_visible(not q or n_user > 0)
         self.system.widget.set_visible(self._sys_visible and (not q or n_sys > 0))
-        self.services.widget.set_visible(self.win.services_on() and (not q or n_srv > 0))
+        self.services.set_visible(self.win.services_on() and (not q or n_srv > 0))
         self.stack.set_visible_child_name("none" if q and n_user + n_sys + n_srv == 0 else "list")
 
     def toggle_search(self):

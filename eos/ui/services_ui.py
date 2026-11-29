@@ -43,12 +43,29 @@ def state_text(s: sv.Service) -> str:
 
 
 def describe(s: sv.Service) -> str:
-    if s.masked:
-        return " · ".join((s.name, tr("masqué")))
-    parts = [s.name, state_text(s)]
-    if s.file_state == "static":
+    parts = [s.name]
+    if s.file_state == "static" and not s.masked:
         parts.append(tr("lancé à la demande"))
-    return " · ".join(p for p in parts if p)
+    return " · ".join(parts)
+
+
+def badge_of(s: sv.Service) -> tuple[str, str]:
+    """Pastille de la ligne : (texte, classe de couleur du thème) ; ("", "") = rien."""
+    if s.masked:
+        return tr("masqué"), "warning"
+    if s.failed:
+        return tr("en échec"), "error"
+    if s.running:
+        return tr("en marche"), "success"
+    if s.active:
+        return tr("arrêté"), "dim"
+    return "", ""
+
+
+def section_of(s: sv.Service) -> str:
+    if s.masked:
+        return "masked"
+    return "enabled" if s.enabled else "disabled"
 
 
 def _error_text(err: Exception) -> str:
@@ -66,6 +83,8 @@ class ServiceRow(Adw.ActionRow):
         self.win = win
         self.set_subtitle_lines(2)
         self.add_prefix(Gtk.Image(icon_name="system-run-symbolic", pixel_size=24))
+        self.badge = Gtk.Label(valign=Gtk.Align.CENTER, css_classes=["eos-badge"])
+        self.add_suffix(self.badge)
         self.lock = Gtk.Image(icon_name="changes-prevent-symbolic", tooltip_text=tr("Service essentiel : lecture seule"))
         self.add_suffix(self.lock)
         self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
@@ -81,16 +100,16 @@ class ServiceRow(Adw.ActionRow):
         self.set_use_markup(False)
         self.set_title(shown(s.title))
         self.set_subtitle(shown(describe(s)))
-        if s.failed:
-            self.add_css_class("error")
-        else:
-            self.remove_css_class("error")
+        text, colour = badge_of(s)
+        self.badge.set_label(text)
+        self.badge.set_visible(bool(text))
+        for c in ("success", "error", "warning", "dim"):
+            if c == colour:
+                self.badge.add_css_class(c)
+            else:
+                self.badge.remove_css_class(c)
         self.lock.set_visible(s.locked and not s.masked)
         self.switch.set_visible(s.togglable and not s.locked and not s.masked)
-        if s.masked:
-            self.add_css_class("dim-label")
-        else:
-            self.remove_css_class("dim-label")
         self._quiet = True
         self.switch.set_active(s.enabled)
         self._quiet = False
@@ -102,39 +121,58 @@ class ServiceRow(Adw.ActionRow):
             self.win.service_enable(self.service.name, sw.get_active())
 
 
+SECTIONS = ("enabled", "disabled", "masked")
+
+
 class ServicesSection:
+    """En-tête « Services de session » puis une sous-section par état (demande de Tof : démarrés à l'ouverture,
+    pas démarrés, masqués) ; chaque groupe vide est caché. `groups` sont ajoutés à la page dans l'ordre."""
+
     def __init__(self, win):
         self.win = win
-        self.widget = Adw.PreferencesGroup(
+        self.header = Adw.PreferencesGroup(
             title=tr("Services de session"),
             description=tr("Services systemd de votre session (systemctl --user), pour les utilisateurs avertis"))
+        self.parts = {
+            "enabled": Adw.PreferencesGroup(title=tr("Démarrés à l'ouverture de session")),
+            "disabled": Adw.PreferencesGroup(title=tr("Pas démarrés à l'ouverture de session")),
+            "masked": Adw.PreferencesGroup(
+                title=tr("Masqués"), description=tr("Ne peuvent pas démarrer, même à la demande d'un autre programme")),
+        }
+        self.groups = [self.header] + [self.parts[k] for k in SECTIONS]
         self.rows: dict[str, ServiceRow] = {}
-        self.order: list[str] = []
+        self.placed: dict[str, str] = {}             # nom → sous-section où la ligne est posée
+        self.order: list[tuple[str, str]] = []
         self.empty = Adw.ActionRow()
         self.empty.set_use_markup(False)
         self.empty.set_title(tr("Aucun service à vous"))
         self.empty.set_subtitle(tr("Les services essentiels de la session sont avec les programmes internes"))
-        self.widget.add(self.empty)
+        self._empty_in = False           # posée seulement si utile : un groupe sans ligne visible laisse un trait
         self.hidden = 0
         self.loaded = False
+        self._shown = True
+        self._sync()
 
     def fill(self, all_services: list[sv.Service]):
         show_internal = settings["show_internal"]
         visible = [s for s in all_services if show_internal or not s.locked or s.masked]   # masqués : toujours
         self.hidden = len(all_services) - len(visible)
-        ids = [s.name for s in visible]
-        if ids != self.order:
-            for row in self.rows.values():
-                self.widget.remove(row)
-            old, self.rows = self.rows, {}
+        ids = [(section_of(s), s.name) for s in visible]
+        if ids != self.order:                        # ordre ou sous-section changés : lignes reposées
+            for name, row in self.rows.items():
+                self.parts[self.placed[name]].remove(row)
+            old, self.rows, self.placed = self.rows, {}, {}
             for s in visible:
                 row = old.get(s.name) or ServiceRow(self.win, s)
+                part = section_of(s)
                 self.rows[s.name] = row
-                self.widget.add(row)
+                self.placed[s.name] = part
+                self.parts[part].add(row)
             self.order = ids
         for s in visible:
             self.rows[s.name].update(s)
         self.loaded = True
+        self._sync()
 
     def filter(self, query: str, matches) -> int:
         n = 0
@@ -143,8 +181,25 @@ class ServicesSection:
             ok = not query or matches(query, s.title, s.name)
             row.set_visible(ok)
             n += ok
-        self.empty.set_visible(not query and self.loaded and not self.rows)
+        want = not query and self.loaded and not self.rows
+        if want != self._empty_in:
+            (self.header.add if want else self.header.remove)(self.empty)
+            self._empty_in = want
+        self._sync()
         return n
+
+    def set_visible(self, on: bool):
+        self._shown = on
+        self._sync()
+
+    def visible(self) -> bool:
+        return self._shown
+
+    def _sync(self):
+        self.header.set_visible(self._shown)
+        for part, group in self.parts.items():
+            group.set_visible(self._shown and any(self.placed.get(n) == part and r.get_visible()
+                                                  for n, r in self.rows.items()))
 
 
 # ------------------------------------------------------------------ page d'un service

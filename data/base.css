@@ -1,1 +1,13 @@
 /* Mise en page seulement : les couleurs viennent du thème GTK du système. */
+
+/* pastille d'état des services : couleur du texte = classe du thème (success, error, warning), fond tiré d'elle */
+.eos-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: smaller;
+  font-weight: bold;
+  background-color: alpha(currentColor, 0.14);
+}
+.eos-badge.dim {
+  opacity: 0.6;
+}

@@ -62,7 +62,9 @@ ouvre chaque journée dans l'Odyssée.
   --no-legend`, LC_ALL=C ; montrés : activables, en marche ou en échec (pas les modèles « x@ », masqués,
   statiques arrêtés) ; sans gestionnaire utilisateur, état inconnu mais liste quand même. ESSENTIELS (`ESSENTIAL` :
   pipewire, wireplumber, dbus, gnome-*, org.freedesktop.*, gvfs-*, xdg-*, gpg-agent…) en lecture seule (`locked`,
-  refusé dans le moteur même), masqués avec les programmes internes. `ui/services_ui.py` : section de la liste,
+  refusé dans le moteur même), masqués avec les programmes internes. `ui/services_ui.py` : section de la liste (en-tête puis
+  sous-sections Démarrés à l'ouverture / Pas démarrés / Masqués, groupes vides cachés ; pastille d'état colorée par
+  les classes du thème success / error / warning, `.eos-badge` ; demande de Tof),
   `ServicePage` (démarrer à l'ouverture, état, Démarrer / Arrêter / Redémarrer, commande, fichier, journal
   `journalctl --user -u`), `ServicesMixin` de la fenêtre ; TOUT systemctl dans un fil (`run_bg`), la plus récente
   lecture gagne ; relu au retour sur la liste, après chaque action et quand ~/.config/systemd/user change.

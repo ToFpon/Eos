@@ -415,7 +415,7 @@ def fonctionnalites(win):
 @step
 def services_de_session(win):
     lp = win.list_page
-    check(not lp.services.widget.get_visible(), "services de session : coupés par défaut")
+    check(not lp.services.visible(), "services de session : coupés par défaut")
     features.set_enabled("user_services", True)
     yield Wait(3, until=lambda: lp.services.loaded and lp.services.rows)
     names = sorted(lp.services.rows)
@@ -424,7 +424,7 @@ def services_de_session(win):
           f"services à vous + essentiel MASQUÉ (toujours montré) : {names}")
     check("3" in lp.internal_row.get_subtitle(), "3 services essentiels comptés avec les programmes internes")
     tr_row = lp.services.rows["tracker-miner-fs-3.service"]
-    check("masqu" in tr_row.get_subtitle().lower() or "mask" in tr_row.get_subtitle().lower()
+    check(tr_row.badge.has_css_class("warning") and lp.services.placed.get("tracker-miner-fs-3.service") == "masked"
           and not tr_row.switch.get_visible(), "service masqué : marqué, sans interrupteur")
     win.open_service("tracker-miner-fs-3.service")
     yield Wait(0.8)
@@ -454,7 +454,11 @@ def services_de_session(win):
     check(fake_sd.units["rclone-drive.service"][0] != "masked", "« Annuler » : démasqué")
     win.nav.pop()
     yield Wait(0.6)
-    check(lp.services.rows["sauvegarde.service"].has_css_class("error"), "service en échec signalé")
+    check(lp.services.placed.get("syncthing.service") == "enabled"
+          and lp.services.placed.get("rclone-drive.service") == "disabled",
+          f"services rangés par état : {lp.services.placed}")
+    check(lp.services.rows["syncthing.service"].badge.has_css_class("success"), "service en marche en vert")
+    check(lp.services.rows["sauvegarde.service"].badge.has_css_class("error"), "service en échec signalé")
     # activer au démarrage, puis « Annuler »
     lp.services.rows["rclone-drive.service"].switch.set_active(True)
     yield Wait(3, until=lambda: fake_sd.units["rclone-drive.service"][0] == "enabled" and last_toast
@@ -505,7 +509,7 @@ def services_de_session(win):
     lp.search_bar.set_search_mode(False)
     features.set_enabled("user_services", False)
     yield Wait(0.5)
-    check(not lp.services.widget.get_visible(), "fonctionnalité coupée : section masquée")
+    check(not lp.services.visible(), "fonctionnalité coupée : section masquée")
 
 
 @step
