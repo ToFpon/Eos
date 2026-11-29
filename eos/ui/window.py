@@ -19,6 +19,7 @@ from ..backend import entries as en  # noqa: E402
 from ..i18n import ntr, tr  # noqa: E402
 from ..settings import settings  # noqa: E402
 from .common import alert, shown, toast  # noqa: E402
+from ..backend.services import unit_masked  # noqa: E402
 from .services_ui import ServicePage, ServicesMixin, ServicesSection, hidden_text  # noqa: E402
 
 FALLBACK_ICON = "application-x-executable"
@@ -73,6 +74,8 @@ def describe(item: en.Item) -> str:
     unit = item.systemd_unit()
     if unit is not None:
         parts.append(tr("lancé par systemd : {unit}").format(unit=unit) if unit else tr("lancé par systemd"))
+        if unit and unit_masked(unit):
+            parts.append(tr("service masqué"))
     return " · ".join(p for p in parts if p)
 
 
@@ -441,7 +444,9 @@ class DetailsPage(Adw.NavigationPage):
             row_title(self.systemd_row, tr("Lancé par systemd : {unit}").format(unit=self._unit) if self._unit
                       else tr("Lancé par systemd"),
                       tr("Sous GNOME, cette entrée est ignorée : c'est le service systemd qui lance le programme. "
-                         "Pour l'arrêter ou l'empêcher de démarrer, passez par le service."))
+                         "Pour l'arrêter ou l'empêcher de démarrer, passez par le service.")
+                      + ("\n" + tr("Le service est masqué : le programme ne démarre pas.")
+                         if self._unit and unit_masked(self._unit) else ""))
             self.unit_button.set_visible(bool(self._unit))
         self.enabled_row.set_sensitive(self._unit is None)
         self.run_button.set_visible(features.enabled("run_now"))

@@ -27,6 +27,8 @@ class FakeSystemd:
             "modele@.service": ["disabled", "", "", "Modèle", "/usr/bin/x %i", True],
             "eos-demo-indexer.service": ["static", "active", "running", "Indexation des fichiers", "/usr/bin/indexeur",
                                          False],
+            "tracker-miner-fs-3.service": ["masked", "inactive", "dead", "", "/usr/libexec/tracker-miner-fs-3",
+                                           True],
             "cache.service": ["static", "inactive", "dead", "Nettoyage du cache", "/usr/bin/cache-clean", False],
         }
         self.journal = {"sauvegarde.service": "2026-11-28T08:00:01+0100 tof sauvegarde.sh[1234]: disque absent\n"
@@ -47,7 +49,8 @@ class FakeSystemd:
         if cmd == "list-unit-files":
             return "".join(f"{n} {u[0]} enabled\n" for n, u in self.units.items()), "", 0
         if cmd == "list-units":
-            return "".join(f"{n} loaded {u[1]} {u[2]} {u[3]}\n" for n, u in self.units.items() if u[1]), "", 0
+            return "".join(f"{n} {'masked' if u[0] == 'masked' else 'loaded'} {u[1]} {u[2]} {u[3]}\n"
+                           for n, u in self.units.items() if u[1]), "", 0
         name = args[-1]
         u = self.units.get(name)
         if u is None:
@@ -63,7 +66,19 @@ class FakeSystemd:
                             "units). This means they are not meant to be enabled or disabled using systemctl."), 1
             u[0] = "enabled" if cmd == "enable" else "disabled"
             return "", "", 0
+        if cmd == "mask":
+            self.before_mask = getattr(self, "before_mask", {})
+            self.before_mask[name] = u[0]
+            u[0], u[1], u[2] = "masked", "inactive", "dead"
+            return "", "", 0
+        if cmd == "unmask":
+            if u[0] != "masked":
+                return "", "", 0
+            u[0] = getattr(self, "before_mask", {}).get(name) or ("disabled" if u[5] else "static")
+            return "", "", 0
         if cmd in ("start", "restart"):
+            if u[0] == "masked":
+                return "", f"Failed to start {name}: Unit {name} is masked.", 1
             u[1], u[2] = "active", "running"
             return "", "", 0
         if cmd == "stop":

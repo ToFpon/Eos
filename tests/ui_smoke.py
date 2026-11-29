@@ -140,6 +140,15 @@ def lance_par_systemd(win):
     check(not row.switch.get_visible() and row.systemd.get_visible()
           and "eos-demo-indexer.service" in row.get_subtitle(),
           "lancé par systemd (X-GNOME-HiddenUnderSystemd) : pas d'interrupteur, nom du service")
+    unit_file = os.path.join(os.environ["XDG_CONFIG_HOME"], "systemd", "user", "eos-demo-indexer.service")
+    os.rename(unit_file, unit_file + ".bak")
+    os.symlink("/dev/null", unit_file)                  # masqué (systemctl --user mask)
+    row.update(win.find("eos-demo-indexer.desktop"))
+    check("masqu" in row.get_subtitle() or "mask" in row.get_subtitle() or "maskiert" in row.get_subtitle(),
+          f"entrée d'un service masqué : « service masqué » ({row.get_subtitle()})")
+    os.remove(unit_file)
+    os.rename(unit_file + ".bak", unit_file)
+    row.update(win.find("eos-demo-indexer.desktop"))
     win.open_details("eos-demo-indexer.desktop")
     yield Wait(0.6)
     page = win.nav.get_visible_page()
@@ -410,9 +419,41 @@ def services_de_session(win):
     features.set_enabled("user_services", True)
     yield Wait(3, until=lambda: lp.services.loaded and lp.services.rows)
     names = sorted(lp.services.rows)
-    check(names == ["eos-demo-indexer.service", "rclone-drive.service", "sauvegarde.service", "syncthing.service"],
-          f"services à vous seulement (essentiels masqués) : {names}")
+    check(names == ["eos-demo-indexer.service", "rclone-drive.service", "sauvegarde.service", "syncthing.service",
+                    "tracker-miner-fs-3.service"],
+          f"services à vous + essentiel MASQUÉ (toujours montré) : {names}")
     check("3" in lp.internal_row.get_subtitle(), "3 services essentiels comptés avec les programmes internes")
+    tr_row = lp.services.rows["tracker-miner-fs-3.service"]
+    check("masqu" in tr_row.get_subtitle().lower() or "mask" in tr_row.get_subtitle().lower()
+          and not tr_row.switch.get_visible(), "service masqué : marqué, sans interrupteur")
+    win.open_service("tracker-miner-fs-3.service")
+    yield Wait(0.8)
+    page = win.nav.get_visible_page()
+    check(page.unmask_button.get_visible() and not page.mask_button.get_visible()
+          and not page.start_button.get_visible() and not page.enabled_row.get_sensitive(),
+          "page d'un masqué : « Démasquer » seulement")
+    page.unmask_button.emit("clicked")
+    yield Wait(3, until=lambda: fake_sd.units["tracker-miner-fs-3.service"][0] != "masked")
+    check(fake_sd.units["tracker-miner-fs-3.service"][0] != "masked", "« Démasquer » : systemctl --user unmask")
+    win.nav.pop()
+    yield Wait(0.6)
+    win.open_service("rclone-drive.service")
+    yield Wait(0.8)
+    page = win.nav.get_visible_page()
+    check(page.mask_button.get_visible(), "service ordinaire : « Masquer… » proposé")
+    page.mask_button.emit("clicked")
+    yield Wait(0.5)
+    for w in Gtk.Window.list_toplevels():
+        if isinstance(w, Adw.MessageDialog) and w.get_visible():
+            w.response("mask")
+            w.close()
+    yield Wait(3, until=lambda: fake_sd.units["rclone-drive.service"][0] == "masked")
+    check(fake_sd.units["rclone-drive.service"][0] == "masked", "« Masquer… » confirmé : masqué")
+    last_toast[-1][2]()
+    yield Wait(3, until=lambda: fake_sd.units["rclone-drive.service"][0] != "masked")
+    check(fake_sd.units["rclone-drive.service"][0] != "masked", "« Annuler » : démasqué")
+    win.nav.pop()
+    yield Wait(0.6)
     check(lp.services.rows["sauvegarde.service"].has_css_class("error"), "service en échec signalé")
     # activer au démarrage, puis « Annuler »
     lp.services.rows["rclone-drive.service"].switch.set_active(True)

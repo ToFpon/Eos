@@ -80,6 +80,11 @@ ouvre chaque journée dans l'Odyssée.
   « Lancer maintenant ». Réglage `delete_permanently` (coupé par défaut, Préférences → Général → Supprimer) :
   `remove(permanently=True)`, « Annuler » marche toujours (Snapshot). Interrupteur « Afficher les programmes
   internes » AU-DESSUS de « Pour tout le monde » (en bas, il partait sous la liste dépliée).
+- Services MASQUÉS (retour d'un utilisateur : son Tracker masqué était « introuvable » depuis « Voir le service ») :
+  `Service.masked` (file_state masked / load masked), toujours MONTRÉS (même essentiels : choix de l'utilisateur),
+  « masqué », sans interrupteur ; page : explication + « Démasquer » (toujours permis, `unmask`) ; « Masquer… »
+  (`mask --now`, confirmé, jamais un essentiel, « Annuler » = démasquer). Entrée liée (X-GNOME-HiddenUnderSystemd) :
+  « service masqué » d'après les fichiers (`services.unit_masked` : unité → /dev/null), sans systemctl.
 - `app.py` : instance unique, une fenêtre, nom du processus « eos » (prctl).
 
 ## Tests
@@ -122,3 +127,4 @@ dpkg-buildpackage, lintian sans remarque, appstreamcli validate (note pédante).
 3. FAIT et publié en 0.2.1 (validé par Tof) : programmes lancés par systemd signalés.
 4. FAIT et publié en 0.2.2 (validé par Tof) : terminal gardé ouvert, suppression définitive en option,
    interrupteur des programmes internes au-dessus des listes.
+5. FAIT (pour la 0.2.3, à publier sur « on publie ») : services masqués montrés, masquer / démasquer.

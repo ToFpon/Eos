@@ -43,6 +43,8 @@ def state_text(s: sv.Service) -> str:
 
 
 def describe(s: sv.Service) -> str:
+    if s.masked:
+        return " · ".join((s.name, tr("masqué")))
     parts = [s.name, state_text(s)]
     if s.file_state == "static":
         parts.append(tr("lancé à la demande"))
@@ -83,8 +85,12 @@ class ServiceRow(Adw.ActionRow):
             self.add_css_class("error")
         else:
             self.remove_css_class("error")
-        self.lock.set_visible(s.locked)
-        self.switch.set_visible(s.togglable and not s.locked)
+        self.lock.set_visible(s.locked and not s.masked)
+        self.switch.set_visible(s.togglable and not s.locked and not s.masked)
+        if s.masked:
+            self.add_css_class("dim-label")
+        else:
+            self.remove_css_class("dim-label")
         self._quiet = True
         self.switch.set_active(s.enabled)
         self._quiet = False
@@ -114,7 +120,7 @@ class ServicesSection:
 
     def fill(self, all_services: list[sv.Service]):
         show_internal = settings["show_internal"]
-        visible = [s for s in all_services if show_internal or not s.locked]
+        visible = [s for s in all_services if show_internal or not s.locked or s.masked]   # masqués : toujours
         self.hidden = len(all_services) - len(visible)
         ids = [s.name for s in visible]
         if ids != self.order:
@@ -185,7 +191,12 @@ class ServicePage(Adw.NavigationPage):
         self.stop_button.connect("clicked", lambda *_: self.win.service_action(self.name, "stop"))
         self.restart_button = Gtk.Button(label=tr("Redémarrer"), css_classes=["pill"])
         self.restart_button.connect("clicked", lambda *_: self.win.service_action(self.name, "restart"))
-        for b in (self.start_button, self.stop_button, self.restart_button):
+        self.unmask_button = Gtk.Button(label=tr("Démasquer"), css_classes=["pill", "suggested-action"])
+        self.unmask_button.connect("clicked", lambda *_: self.win.service_mask(self.name, False))
+        self.mask_button = Gtk.Button(label=tr("Masquer…"), css_classes=["pill", "destructive-action"],
+                                      tooltip_text=tr("Empêcher tout démarrage, même à la demande d'un autre programme"))
+        self.mask_button.connect("clicked", lambda *_: self.win.service_mask(self.name, True))
+        for b in (self.start_button, self.stop_button, self.restart_button, self.unmask_button, self.mask_button):
             box.append(b)
         actions = Adw.PreferencesGroup()
         actions.add(box)
@@ -223,11 +234,15 @@ class ServicePage(Adw.NavigationPage):
         s = self.service() or sv.Service(self.name)
         self.set_title(shown(s.title))
         self.heading.set_label(shown(s.title))
-        self.sub.set_label(shown(tr("Service essentiel de la session : lecture seule") if s.locked else s.name))
+        if s.masked:
+            self.sub.set_label(tr("Masqué : ce service ne peut pas démarrer, ni à l'ouverture de session, ni à la "
+                                  "demande d'un autre programme"))
+        else:
+            self.sub.set_label(shown(tr("Service essentiel de la session : lecture seule") if s.locked else s.name))
         self._quiet = True
         self.enabled_row.set_active(s.enabled)
         self._quiet = False
-        self.enabled_row.set_sensitive(s.togglable and not s.locked)
+        self.enabled_row.set_sensitive(s.togglable and not s.locked and not s.masked)
         if s.file_state == "static":
             self.enabled_row.set_subtitle(tr("Lancé à la demande par un autre programme"))
         elif not s.togglable:
@@ -239,10 +254,12 @@ class ServicePage(Adw.NavigationPage):
             self.state_row.add_css_class("error")
         else:
             self.state_row.remove_css_class("error")
-        editable = not s.locked
+        editable = not s.locked and not s.masked
         self.start_button.set_visible(editable and not s.running)
         self.stop_button.set_visible(editable and s.running)
         self.restart_button.set_visible(editable and s.running)
+        self.unmask_button.set_visible(s.masked)
+        self.mask_button.set_visible(not s.masked and not s.locked)
 
     def reload(self):
         """Détails et journal relus dans un fil."""
@@ -330,6 +347,27 @@ class ServicesMixin:
         text = (tr("« {name} » démarrera à l'ouverture de session") if on
                 else tr("« {name} » ne démarrera plus à l'ouverture de session")).format(name=shown(title))
         run_bg(lambda: sv.set_enabled(s, on), self._after(name, text, undo))
+
+    def service_mask(self, name: str, on: bool, confirmed: bool = False):
+        """Masquer (confirmé d'abord ; jamais un essentiel) / démasquer (toujours), avec « Annuler »."""
+        s = self.find_service(name) or sv.Service(name)
+        title = s.title
+        if on and not confirmed:
+            def answer(r):
+                if r == "mask":
+                    self.service_mask(name, True, confirmed=True)
+            alert(self, tr("Masquer « {name} » ?").format(name=shown(title)),
+                  tr("Il est arrêté et ne pourra plus démarrer du tout, même si un autre programme le demande, "
+                     "jusqu'à ce que vous le démasquiez."),
+                  responses=(("cancel", tr("Annuler")), ("mask", tr("Masquer"))), default="cancel",
+                  destructive="mask", callback=answer)
+            return
+        text = (tr("« {name} » masqué") if on else tr("« {name} » démasqué")).format(name=shown(title))
+        if on:
+            undo = lambda: self.service_mask(name, False)                       # noqa: E731
+        else:                       # un essentiel démasqué n'est jamais remasqué par Éos
+            undo = None if s.locked else (lambda: self.service_mask(name, True, confirmed=True))
+        run_bg(lambda: (sv.mask if on else sv.unmask)(s), self._after(name, text, undo))
 
     def service_action(self, name: str, action: str):
         s = self.find_service(name) or sv.Service(name)

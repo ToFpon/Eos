@@ -90,15 +90,21 @@ class Service:
         return self.active == "failed"
 
     @property
+    def masked(self) -> bool:
+        """Masqué (`systemctl --user mask`) : ne démarre plus du tout, ni à l'ouverture ni à la demande."""
+        return self.file_state.startswith("masked") or self.load == "masked"
+
+    @property
     def locked(self) -> bool:
         return any(fnmatch.fnmatch(self.name, pat) for pat in ESSENTIAL)
 
     def shown(self) -> bool:
-        """Dans la liste : ce qu'on peut activer au démarrage, ou ce qui tourne / a échoué maintenant. Les modèles
-        (« x@.service ») et les services masqués n'y ont rien à faire."""
-        if self.name.endswith("@.service") or self.file_state == "masked" or self.load == "not-found":
+        """Dans la liste : ce qu'on peut activer au démarrage, ce qui tourne / a échoué maintenant, et les MASQUÉS
+        (choix de l'utilisateur, montrés pour qu'il les retrouve ; retour d'un utilisateur : Tracker masqué était
+        « introuvable »). Les modèles (« x@.service ») n'y ont rien à faire."""
+        if self.name.endswith("@.service") or self.load == "not-found":
             return False
-        return self.togglable or self.running or self.failed
+        return self.masked or self.togglable or self.running or self.failed
 
 
 def _lines(args: list[str]) -> list[str]:
@@ -161,6 +167,26 @@ def stop(s: Service):
 def restart(s: Service):
     _guard(s)
     _act("restart", s.name)
+
+
+def mask(s: Service):
+    """Masquer (et arrêter) : jamais un essentiel."""
+    _guard(s)
+    _act("mask", "--now", s.name)
+
+
+def unmask(s: Service):
+    """Démasquer : toujours permis, même pour un essentiel (on revient à la normale)."""
+    _act("unmask", s.name)
+
+
+def unit_masked(name: str) -> bool:
+    """Masqué d'après les fichiers (sans systemctl) : la première unité trouvée pointe sur /dev/null."""
+    for d in unit_dirs():
+        p = os.path.join(d, name)
+        if os.path.lexists(p):
+            return os.path.realpath(p) == "/dev/null"
+    return False
 
 
 @dataclass

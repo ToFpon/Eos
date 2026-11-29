@@ -55,6 +55,41 @@ class ServicesTest(unittest.TestCase):
                 fn()
         self.assertFalse([c for c in self.fake.calls if "pipewire.service" in c])
 
+    def test_masked(self):
+        units = self.by_name()
+        t = units["tracker-miner-fs-3.service"]
+        self.assertTrue(t.masked and t.locked)                   # masqué ET essentiel : montré quand même
+        self.assertEqual(t.title, "tracker-miner-fs-3")
+        sv.unmask(t)                                             # démasquer : toujours permis
+        self.assertFalse(self.by_name()["tracker-miner-fs-3.service"].masked)
+        with self.assertRaises(sv.ServiceError):
+            sv.mask(self.by_name()["tracker-miner-fs-3.service"])   # remasquer un essentiel : refusé
+        r = self.by_name()["rclone-drive.service"]
+        sv.mask(r)
+        r = self.by_name()["rclone-drive.service"]
+        self.assertTrue(r.masked and not r.running)
+        self.assertIn(["systemctl", "--user", "mask", "--now", "rclone-drive.service"], self.fake.calls)
+        with self.assertRaises(sv.ServiceError):
+            sv.start(r)                                          # masqué : refusé par systemd
+        sv.unmask(r)
+        self.assertFalse(self.by_name()["rclone-drive.service"].masked)
+
+    def test_unit_masked_by_file(self):
+        import tempfile
+        d = tempfile.mkdtemp()
+        old = os.environ.get("XDG_CONFIG_HOME")
+        os.environ["XDG_CONFIG_HOME"] = d
+        try:
+            os.makedirs(os.path.join(d, "systemd", "user"))
+            os.symlink("/dev/null", os.path.join(d, "systemd", "user", "x.service"))
+            self.assertTrue(sv.unit_masked("x.service"))
+            self.assertFalse(sv.unit_masked("absent-eos-test.service"))
+        finally:
+            if old is None:
+                os.environ.pop("XDG_CONFIG_HOME")
+            else:
+                os.environ["XDG_CONFIG_HOME"] = old
+
     def test_error_reported(self):
         self.fake.units["rclone-drive.service"][5] = False
         with self.assertRaises(sv.ServiceError) as cm:
