@@ -73,6 +73,13 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.3" date="2026-11-29">
+      <description>
+        <ul>
+          <li>Masked session services are listed, with “Unmask”; non-essential services can be masked</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.2" date="2026-11-28">
       <description>
         <ul>

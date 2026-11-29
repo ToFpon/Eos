@@ -1,3 +1,10 @@
+eos (0.2.3~noble1) noble; urgency=medium
+
+  * Services de session masqués : listés, avec « Démasquer » ; les
+    services non essentiels peuvent être masqués.
+
+ -- Tof <nourpon@gmail.com>  Sun, 29 Nov 2026 07:43:11 +0000
+
 eos (0.2.2~noble1) noble; urgency=medium
 
   * « Garder le terminal ouvert à la fin » : une commande ouverte dans un
