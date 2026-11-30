@@ -147,3 +147,4 @@ dpkg-buildpackage, lintian sans remarque, appstreamcli validate (note pédante).
 5. FAIT et publié en 0.2.3 (validé par Tof) : services masqués montrés, masquer / démasquer.
 6b. FAIT et publié en 0.2.5 (validé par Tof) : entrées d'un autre bureau / programme absent signalées.
 6. FAIT et publié en 0.2.4 (validé par Tof) : services rangés par état, pastilles de couleur.
+7. FAIT et publié en 0.2.6 (validé par Tof) : réglages systemd faits pour tous les utilisateurs signalés.

@@ -1,3 +1,11 @@
+eos (0.2.6~noble1) noble; urgency=medium
+
+  * Services masqués ou activés pour tous les utilisateurs (sudo
+    systemctl --global) signalés : pastille « masqué pour tous »,
+    explication et commande à copier ; Éos ne la lance jamais.
+
+ -- Tof <nourpon@gmail.com>  Mon, 30 Nov 2026 16:29:14 +0000
+
 eos (0.2.5~noble1) noble; urgency=medium
 
   * Entrées pour un autre bureau (restes de XFCE…) ou dont le programme
