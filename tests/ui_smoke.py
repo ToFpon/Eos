@@ -202,6 +202,27 @@ def changement_exterieur(win):
 
 
 @step
+def reste_d_un_autre_bureau(win):
+    """Retour d'un utilisateur : restes de XFCE (OnlyShowIn=XFCE) montrés « actifs » sous GNOME."""
+    path = os.path.join(USER, "xfsettingsd.desktop")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("[Desktop Entry]\nType=Application\nName=Xfsettingsd\nExec=sh -c true\nOnlyShowIn=XFCE;\n")
+    yield Wait(3, until=lambda: "xfsettingsd.desktop" in win.list_page.user.rows)
+    row = win.list_page.user.rows.get("xfsettingsd.desktop")
+    check(row is not None and not row.switch.get_visible() and row.elsewhere.get_visible()
+          and "XFCE" in row.elsewhere.get_label(), "autre bureau : mention « XFCE seulement », pas d'interrupteur")
+    win.open_details("xfsettingsd.desktop")
+    yield Wait(0.5)
+    page = win.nav.get_visible_page()
+    check(page.elsewhere_group.get_visible() and not page.enabled_row.get_sensitive(),
+          "page : explication, interrupteur grisé")
+    win.nav.pop()
+    yield Wait(0.5)
+    os.remove(path)
+    yield Wait(3, until=lambda: "xfsettingsd.desktop" not in win.list_page.user.rows)
+
+
+@step
 def recherche(win):
     lp = win.list_page
     win.activate_action("win.search", None)

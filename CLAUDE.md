@@ -82,6 +82,13 @@ ouvre chaque journée dans l'Odyssée.
   « Lancer maintenant ». Réglage `delete_permanently` (coupé par défaut, Préférences → Général → Supprimer) :
   `remove(permanently=True)`, « Annuler » marche toujours (Snapshot). Interrupteur « Afficher les programmes
   internes » AU-DESSUS de « Pour tout le monde » (en bas, il partait sous la liste dépliée).
+- Entrées qui ne démarrent pas ICI même activées (retour d'un utilisateur : restes de XFCE, OnlyShowIn=XFCE,
+  montrés « actifs » sous GNOME, y compris des copies dans ~/.config/autostart écrites par les réglages de XFCE) :
+  `Item.not_here()` → ("desktop", « XFCE ») ou ("missing", programme) ; `Entry.missing_program` = TryExec, sinon le
+  premier mot de la commande (VAR=x et env sautés ; expression du shell avec $ ` ~ * ? : pas jugée). Ligne : mention
+  « XFCE seulement » / « Programme absent » à la place de l'interrupteur (`not_here_text`), page : explication,
+  interrupteur grisé, « Supprimer » possible. Programme du système absent (paquet retiré par `apt remove` : son
+  /etc/xdg/autostart reste, conffile) → interne, masqué comme avant.
 - Services MASQUÉS (retour d'un utilisateur : son Tracker masqué était « introuvable » depuis « Voir le service ») :
   `Service.masked` (file_state masked / load masked), toujours MONTRÉS (même essentiels : choix de l'utilisateur),
   « masqué », sans interrupteur ; page : explication + « Démasquer » (toujours permis, `unmask`) ; « Masquer… »

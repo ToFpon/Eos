@@ -116,10 +116,28 @@ class ScanTest(Base):
         self.sysfile("kde.desktop", "Name=KDE\nExec=k\nOnlyShowIn=KDE;\n")
         self.sysfile("notgnome.desktop", "Name=N\nExec=n\nNotShowIn=GNOME;\n")
         self.sysfile("gone.desktop", "Name=G\nExec=g\nTryExec=/nonexistent/prog\n")
-        self.sysfile("ok.desktop", "Name=OK\nExec=ok\nOnlyShowIn=GNOME;Unity;\n")
+        self.sysfile("ok.desktop", "Name=OK\nExec=sh -c true\nOnlyShowIn=GNOME;Unity;\n")
+        self.sysfile("uninstalled.desktop", "Name=U\nExec=/usr/bin/eos-test-absent --x\n")   # apt remove : reste
+        self.sysfile("env.desktop", "Name=E\nExec=env LANG=C sh -c true\n")
         items = {it.file_id: it for it in en.scan()}
         self.assertEqual({k for k, it in items.items() if it.internal()},
-                         {"gsd.desktop", "kde.desktop", "notgnome.desktop", "gone.desktop"})
+                         {"gsd.desktop", "kde.desktop", "notgnome.desktop", "gone.desktop", "uninstalled.desktop"})
+
+    def test_not_here(self):
+        """Retour d'un utilisateur : restes de XFCE (OnlyShowIn=XFCE) montrés comme actifs sous GNOME, y compris
+        des copies personnelles écrites par les réglages de XFCE."""
+        self.sysfile("xfce4-notifyd.desktop", "Name=Notif\nExec=sh -c true\nOnlyShowIn=XFCE;\n")
+        self.userfile("xfsettingsd.desktop", "Name=Xfsettingsd\nExec=sh -c true\nOnlyShowIn=XFCE;\n")
+        self.userfile("gone.desktop", "Name=Gone\nExec=eos-test-absent-prog --flag\n")
+        self.userfile("shell.desktop", "Name=Shell\nExec=sh -c \"$HOME/x.sh\"\n")
+        self.userfile("fine.desktop", "Name=Fine\nExec=sh -c true\nOnlyShowIn=GNOME;\n")
+        items = {it.file_id: it for it in en.scan()}
+        self.assertEqual(items["xfce4-notifyd.desktop"].not_here(["zorin", "GNOME"]), ("desktop", "XFCE"))
+        self.assertEqual(items["xfsettingsd.desktop"].not_here(["GNOME"]), ("desktop", "XFCE"))
+        self.assertFalse(items["xfsettingsd.desktop"].internal(["GNOME"]))      # la vôtre : toujours montrée
+        self.assertEqual(items["gone.desktop"].not_here(["GNOME"]), ("missing", "eos-test-absent-prog"))
+        self.assertIsNone(items["shell.desktop"].not_here(["GNOME"]))
+        self.assertIsNone(items["fine.desktop"].not_here(["GNOME"]))
 
     def test_junk_ignored(self):
         os.makedirs(os.path.join(self.user, "dir.desktop"))

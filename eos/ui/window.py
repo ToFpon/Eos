@@ -79,6 +79,21 @@ def describe(item: en.Item) -> str:
     return " · ".join(p for p in parts if p)
 
 
+def not_here_text(off: tuple[str, str]) -> tuple[str, str]:
+    """(mention courte, explication) d'une entrée qui ne démarre pas dans cette session."""
+    kind, what = off
+    if kind == "desktop":
+        if what:
+            return (tr("{desktop} seulement").format(desktop=what),
+                    tr("Prévu pour un autre bureau ({desktop}) : cette session ne le lance pas, même activé. Sans doute "
+                       "un reste d'une installation de ce bureau ; vous pouvez le supprimer.").format(desktop=what))
+        return (tr("Pas pour ce bureau"),
+                tr("Exclu de ce bureau (NotShowIn) : cette session ne le lance pas, même activé."))
+    return (tr("Programme absent"),
+            tr("« {program} » n'est pas installé : rien ne démarre, même activé. Sans doute un reste d'un paquet "
+               "désinstallé ; vous pouvez le supprimer.").format(program=what))
+
+
 # ------------------------------------------------------------------ liste
 
 class EntryRow(Adw.ActionRow):
@@ -95,6 +110,9 @@ class EntryRow(Adw.ActionRow):
                                  tooltip_text=tr("Sous GNOME, c'est un service systemd qui le lance : cette entrée "
                                                  "est ignorée"))
         self.add_suffix(self.systemd)
+        # ne démarre pas ici même activé (autre bureau, programme absent) : mention à la place de l'interrupteur
+        self.elsewhere = Gtk.Label(valign=Gtk.Align.CENTER, css_classes=["caption", "dim-label"])
+        self.add_suffix(self.elsewhere)
         self.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
         self.connect("activated", lambda *_: self.win.open_details(self.item.file_id))
         self._quiet = False
@@ -111,8 +129,14 @@ class EntryRow(Adw.ActionRow):
                                      else tr("Pas lancé à l'ouverture de session"))
         self.switch.update_property([Gtk.AccessibleProperty.LABEL], [shown(item.entry.name)])
         managed = item.systemd_unit() is not None             # interrupteur sans effet sous GNOME : remplacé
-        self.switch.set_visible(not managed)
+        off = None if managed else item.not_here()
+        self.switch.set_visible(not managed and off is None)
         self.systemd.set_visible(managed)
+        self.elsewhere.set_visible(off is not None)
+        if off is not None:
+            label, why = not_here_text(off)
+            self.elsewhere.set_label(label)
+            self.elsewhere.set_tooltip_text(why)
 
     def _toggled(self, sw, *_):
         if self._quiet:
@@ -333,6 +357,14 @@ class DetailsPage(Adw.NavigationPage):
         page.add(self.systemd_group)
         self._unit = None
 
+        # ne démarre pas ici (autre bureau, programme absent)
+        self.elsewhere_group = Adw.PreferencesGroup()
+        self.elsewhere_row = Adw.ActionRow()
+        self.elsewhere_row.set_subtitle_lines(0)
+        self.elsewhere_row.add_prefix(Gtk.Image(icon_name="dialog-information-symbolic"))
+        self.elsewhere_group.add(self.elsewhere_row)
+        page.add(self.elsewhere_group)
+
         prog = Adw.PreferencesGroup(title=tr("Programme"))
         self.name_row = Adw.EntryRow(title=tr("Nom"))
         self.name_row.set_text(shown(self.original.name))
@@ -449,7 +481,12 @@ class DetailsPage(Adw.NavigationPage):
                       + ("\n" + tr("Le service est masqué : le programme ne démarre pas.")
                          if self._unit and unit_masked(self._unit) else ""))
             self.unit_button.set_visible(bool(self._unit))
-        self.enabled_row.set_sensitive(self._unit is None)
+        off = it.not_here() if it is not None and self._unit is None else None
+        self.elsewhere_group.set_visible(off is not None)
+        if off is not None:
+            label, why = not_here_text(off)
+            row_title(self.elsewhere_row, label, why)
+        self.enabled_row.set_sensitive(self._unit is None and off is None)
         self.run_button.set_visible(features.enabled("run_now"))
         self.file_group.set_visible(it is not None)
         if it is not None:

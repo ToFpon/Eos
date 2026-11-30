@@ -379,12 +379,32 @@ class Entry:
         return self._bool("X-GNOME-HiddenUnderSystemd")
 
     def program_missing(self) -> bool:
+        return bool(self.missing_program())
+
+    def missing_program(self) -> str:
+        """Programme introuvable (TryExec, sinon le premier mot de la commande) ; "" s'il est là ou si la commande
+        est une expression du shell qu'on ne sait pas juger. Cas courant : paquet désinstallé par `apt remove`, son
+        entrée de /etc/xdg/autostart (fichier de configuration) est restée."""
         try_exec = self._str("TryExec")
-        if not try_exec:
-            return False
-        if "/" in try_exec:
-            return not os.access(try_exec, os.X_OK)
-        return GLib.find_program_in_path(try_exec) is None
+        if try_exec:
+            ok = os.access(try_exec, os.X_OK) if "/" in try_exec else GLib.find_program_in_path(try_exec)
+            return "" if ok else try_exec
+        try:
+            words = shlex.split(self.command)
+        except Exception:              # noqa: BLE001 — Exec illisible : signalé ailleurs (error)
+            return ""
+        words = [w for w in words if "=" not in w.split("/")[0]]       # VAR=valeur devant la commande
+        if words and words[0] == "env":
+            words = [w for w in words[1:] if not w.startswith("-")]
+        if not words or any(c in words[0] for c in "$`~*?"):
+            return ""
+        prog = words[0]
+        if "/" in prog:
+            return "" if os.access(prog, os.X_OK) else prog
+        return "" if GLib.find_program_in_path(prog) else prog
+
+    def only_for(self) -> list[str]:
+        return self._list("OnlyShowIn")
 
     def data(self) -> bytes:
         return self.kf.to_data()[0].encode("utf-8")
@@ -485,6 +505,18 @@ class Item:
     @property
     def enabled(self) -> bool:
         return self.entry.enabled
+
+    def not_here(self, desktops: Optional[list[str]] = None) -> Optional[tuple[str, str]]:
+        """Entrée qui ne démarre pas dans CETTE session, même activée (vue chez un utilisateur : restes de XFCE) :
+        ("desktop", « XFCE ») pour un autre bureau, ("missing", programme) pour un programme absent ; None sinon.
+        Vaut aussi pour vos copies personnelles, que les réglages d'un autre bureau ont pu écrire."""
+        e = self.entry
+        if e is None or e.error:
+            return None
+        if not e.for_this_desktop(desktops):
+            return "desktop", ", ".join(e.only_for())
+        prog = e.missing_program()
+        return ("missing", prog) if prog else None
 
     def internal(self, desktops: Optional[list[str]] = None) -> bool:
         """Entrée interne du système (services du bureau, masqués comme dans « Applications au démarrage » de
