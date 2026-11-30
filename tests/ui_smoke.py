@@ -27,6 +27,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 from eos import features  # noqa: E402
 from eos.app import EosApp  # noqa: E402
 from eos.backend import entries as en  # noqa: E402
+from eos.i18n import tr  # noqa: E402
 from eos.settings import settings  # noqa: E402
 from eos.ui import window as uiw  # noqa: E402
 from eos.backend import services as sv  # noqa: E402
@@ -522,6 +523,40 @@ def services_de_session(win):
     win.nav.pop()
     yield Wait(0.6)
     settings["show_internal"] = False
+    # réglages faits pour TOUS (sudo systemctl --global), sans doute avant Éos : signalés, commande à copier
+    import tempfile
+    gdir = tempfile.mkdtemp()
+    os.environ["EOS_GLOBAL_UNIT_DIR"] = gdir
+    os.symlink("/dev/null", os.path.join(gdir, "tracker-miner-fs-3.service"))
+    fake_sd.units["tracker-miner-fs-3.service"][0] = "masked"
+    os.makedirs(os.path.join(gdir, "default.target.wants"))
+    os.symlink("/usr/lib/systemd/user/syncthing.service", os.path.join(gdir, "default.target.wants",
+                                                                       "syncthing.service"))
+    win.refresh_services()
+    yield Wait(3, until=lambda: (u := win.find_service("tracker-miner-fs-3.service")) and u.global_masked)
+    row = lp.services.rows["tracker-miner-fs-3.service"]
+    check(row.badge.get_label() == tr("masqué pour tous"), "masqué pour tous : pastille propre")
+    win.open_service("tracker-miner-fs-3.service")
+    yield Wait(0.8)
+    page = win.nav.get_visible_page()
+    check(page.scope_group.get_visible() and not page.unmask_button.get_visible()
+          and page.command_hint.get_subtitle() == "sudo systemctl --global unmask tracker-miner-fs-3.service",
+          "masqué pour tous : explication + commande, pas de « Démasquer » qui ne ferait rien")
+    win.nav.pop()
+    yield Wait(0.6)
+    check(not lp.services.rows["syncthing.service"].switch.get_sensitive(), "activé pour tous : interrupteur grisé")
+    win.open_service("syncthing.service")
+    yield Wait(0.8)
+    page = win.nav.get_visible_page()
+    check(page.scope_group.get_visible() and not page.enabled_row.get_sensitive()
+          and "--global disable" in page.command_hint.get_subtitle(), "activé pour tous : expliqué")
+    win.nav.pop()
+    yield Wait(0.6)
+    check(not [c for c in fake_sd.calls if "--global" in c or "sudo" in c], "jamais de --global ni de sudo lancé")
+    del os.environ["EOS_GLOBAL_UNIT_DIR"]
+    shutil.rmtree(gdir)
+    win.refresh_services()
+    yield Wait(0.8)
     lp.search_bar.set_search_mode(True)
     lp.search.set_text("sync")
     yield Wait(0.5)

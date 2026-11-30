@@ -28,12 +28,21 @@ ESSENTIAL = ("pipewire*", "wireplumber*", "filter-chain*", "pulseaudio*", "dbus*
              "glib-pacrunner*", "pk-debconf-helper*", "speech-dispatcher*", "app-*", "session-*")
 
 
+def global_dir() -> str:
+    """Réglages des services utilisateur pour TOUS les utilisateurs (`sudo systemctl --global …`) ; tests : variable."""
+    return os.environ.get("EOS_GLOBAL_UNIT_DIR") or "/etc/systemd/user"
+
+
+def personal_dir() -> str:
+    home = os.path.expanduser("~")
+    return os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config"), "systemd", "user")
+
+
 def unit_dirs() -> list[str]:
     """Dossiers des unités systemd de l'utilisateur, dans l'ordre de systemd."""
     home = os.path.expanduser("~")
-    conf = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
     data = os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
-    dirs = [os.path.join(conf, "systemd", "user"), "/etc/systemd/user", os.path.join(data, "systemd", "user")]
+    dirs = [personal_dir(), global_dir(), os.path.join(data, "systemd", "user")]
     dirs += [os.path.join(d, "systemd", "user")
              for d in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if d]
     return dirs + ["/usr/local/lib/systemd/user", "/usr/lib/systemd/user", "/lib/systemd/user"]
@@ -68,6 +77,12 @@ class Service:
     active: str = ""                # active, inactive, failed, activating… ; "" = inconnu
     sub: str = ""                   # running, dead, exited…
     description: str = ""
+    # Réglages faits pour TOUS les utilisateurs (`sudo systemctl --global`, dans /etc/systemd/user) : ils passent avant
+    # ceux de `systemctl --user`, qui n'y peut rien (retour d'un utilisateur : Tracker masqué « globalement » avant
+    # l'installation d'Éos, « Démasquer » ne faisait rien).
+    global_masked: bool = False
+    personal_masked: bool = False
+    global_enabled: bool = False
 
     @property
     def title(self) -> str:
@@ -132,7 +147,30 @@ def scan() -> list[Service]:
         s = units.setdefault(parts[0], Service(parts[0]))
         s.load, s.active, s.sub = parts[1], parts[2], parts[3]
         s.description = parts[4].strip() if len(parts) > 4 else ""
+    for s in units.values():
+        s.global_masked = _masked_in(global_dir(), s.name)
+        s.personal_masked = _masked_in(personal_dir(), s.name)
+        s.global_enabled = _wanted_in(global_dir(), s.name)
     return sorted((s for s in units.values() if s.shown()), key=lambda s: (s.title.casefold(), s.name))
+
+
+def _masked_in(folder: str, name: str) -> bool:
+    p = os.path.join(folder, name)
+    return os.path.lexists(p) and os.path.realpath(p) == "/dev/null"
+
+
+def _wanted_in(folder: str, name: str) -> bool:
+    """Activé dans ce dossier : un lien dans un « *.wants » ou « *.requires »."""
+    try:
+        subs = os.listdir(folder)
+    except OSError:
+        return False
+    return any(d.endswith((".wants", ".requires")) and os.path.lexists(os.path.join(folder, d, name)) for d in subs)
+
+
+def global_command(action: str, name: str) -> str:
+    """Commande à taper soi-même (Éos ne lance jamais rien en root, choix de Tof)."""
+    return f"sudo systemctl --global {action} {name}"
 
 
 def _act(*args: str):

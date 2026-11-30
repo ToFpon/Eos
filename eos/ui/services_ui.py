@@ -18,7 +18,7 @@ from .. import features  # noqa: E402
 from ..backend import services as sv  # noqa: E402
 from ..i18n import ntr, tr  # noqa: E402
 from ..settings import settings  # noqa: E402
-from .common import alert, shown, toast  # noqa: E402
+from .common import alert, copy_to_clipboard, shown, toast  # noqa: E402
 
 
 def run_bg(fn: Callable, done: Callable[[object, Optional[Exception]], None]):
@@ -46,11 +46,15 @@ def describe(s: sv.Service) -> str:
     parts = [s.name]
     if s.file_state == "static" and not s.masked:
         parts.append(tr("lancé à la demande"))
+    if s.global_enabled and not s.masked:
+        parts.append(tr("activé pour tous les utilisateurs"))
     return " · ".join(parts)
 
 
 def badge_of(s: sv.Service) -> tuple[str, str]:
     """Pastille de la ligne : (texte, classe de couleur du thème) ; ("", "") = rien."""
+    if s.global_masked:
+        return tr("masqué pour tous"), "warning"
     if s.masked:
         return tr("masqué"), "warning"
     if s.failed:
@@ -110,6 +114,7 @@ class ServiceRow(Adw.ActionRow):
                 self.badge.remove_css_class(c)
         self.lock.set_visible(s.locked and not s.masked)
         self.switch.set_visible(s.togglable and not s.locked and not s.masked)
+        self.switch.set_sensitive(not s.global_enabled)        # réglage pour tous : `--user disable` n'y peut rien
         self._quiet = True
         self.switch.set_active(s.enabled)
         self._quiet = False
@@ -132,7 +137,9 @@ class ServicesSection:
         self.win = win
         self.header = Adw.PreferencesGroup(
             title=tr("Services de session"),
-            description=tr("Services systemd de votre session (systemctl --user), pour les utilisateurs avertis"))
+            description=tr("Services systemd de votre session (systemctl --user), pour les utilisateurs avertis. Les "
+                           "réglages faits pour tous les utilisateurs (sudo systemctl --global) sont signalés : ils "
+                           "passent avant les vôtres"))
         self.parts = {
             "enabled": Adw.PreferencesGroup(title=tr("Démarrés à l'ouverture de session")),
             "disabled": Adw.PreferencesGroup(title=tr("Pas démarrés à l'ouverture de session")),
@@ -239,6 +246,25 @@ class ServicePage(Adw.NavigationPage):
         main.add(self.state_row)
         page.add(main)
 
+        # réglage fait pour TOUS les utilisateurs (sudo systemctl --global) : il passe avant ceux d'ici
+        self.scope_group = Adw.PreferencesGroup()
+        self.scope_row = Adw.ActionRow()
+        self.scope_row.set_use_markup(False)
+        self.scope_row.set_subtitle_lines(0)
+        self.scope_row.add_prefix(Gtk.Image(icon_name="dialog-information-symbolic"))
+        self.scope_group.add(self.scope_row)
+        self.command_hint = Adw.ActionRow(subtitle_selectable=True)
+        self.command_hint.set_use_markup(False)
+        self.command_hint.set_title(tr("Dans un terminal"))
+        self.command_hint.add_css_class("monospace")
+        copy = Gtk.Button(icon_name="edit-copy-symbolic", valign=Gtk.Align.CENTER, css_classes=["flat"],
+                          tooltip_text=tr("Copier la commande"))
+        copy.connect("clicked", lambda b: (copy_to_clipboard(b, self.command_hint.get_subtitle() or ""),
+                                           toast(b, tr("Commande copiée"))))
+        self.command_hint.add_suffix(copy)
+        self.scope_group.add(self.command_hint)
+        page.add(self.scope_group)
+
         box = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER, margin_top=6)
         self.start_button = Gtk.Button(label=tr("Démarrer"), css_classes=["pill", "suggested-action"])
         self.start_button.connect("clicked", lambda *_: self.win.service_action(self.name, "start"))
@@ -294,10 +320,11 @@ class ServicePage(Adw.NavigationPage):
                                   "demande d'un autre programme"))
         else:
             self.sub.set_label(shown(tr("Service essentiel de la session : lecture seule") if s.locked else s.name))
+        self._sync_scope(s)
         self._quiet = True
         self.enabled_row.set_active(s.enabled)
         self._quiet = False
-        self.enabled_row.set_sensitive(s.togglable and not s.locked and not s.masked)
+        self.enabled_row.set_sensitive(s.togglable and not s.locked and not s.masked and not s.global_enabled)
         if s.file_state == "static":
             self.enabled_row.set_subtitle(tr("Lancé à la demande par un autre programme"))
         elif not s.togglable:
@@ -313,8 +340,31 @@ class ServicePage(Adw.NavigationPage):
         self.start_button.set_visible(editable and not s.running)
         self.stop_button.set_visible(editable and s.running)
         self.restart_button.set_visible(editable and s.running)
-        self.unmask_button.set_visible(s.masked)
+        # masqué pour tous seulement : « Démasquer » (pour vous) ne changerait rien → commande à taper
+        self.unmask_button.set_visible(s.masked and (s.personal_masked or not s.global_masked))
         self.mask_button.set_visible(not s.masked and not s.locked)
+
+    def _sync_scope(self, s: sv.Service):
+        if s.global_masked:
+            self.scope_row.set_title(tr("Masqué pour tous les utilisateurs"))
+            self.scope_row.set_subtitle(
+                tr("Réglage fait avec les droits d'administrateur (« systemctl --global mask »), sans doute avant "
+                   "l'installation d'Éos. Il passe avant vos réglages : les commandes « systemctl --user », et donc "
+                   "Éos, n'y peuvent rien. Pour le démasquer :")
+                + ("\n" + tr("Il est aussi masqué pour vous seul : « Démasquer » ci-dessous retire ce masque-là.")
+                   if s.personal_masked else ""))
+            self.command_hint.set_subtitle(sv.global_command("unmask", s.name))
+            self.scope_group.set_visible(True)
+        elif s.global_enabled:
+            self.scope_row.set_title(tr("Démarré pour tous les utilisateurs"))
+            self.scope_row.set_subtitle(
+                tr("Réglage fait avec les droits d'administrateur (« systemctl --global enable ») : le couper pour "
+                   "vous seul ne change rien. Pour l'empêcher de démarrer pour vous, utilisez « Masquer… » ; pour "
+                   "tout le monde :"))
+            self.command_hint.set_subtitle(sv.global_command("disable", s.name))
+            self.scope_group.set_visible(True)
+        else:
+            self.scope_group.set_visible(False)
 
     def reload(self):
         """Détails et journal relus dans un fil."""

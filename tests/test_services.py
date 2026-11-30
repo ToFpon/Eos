@@ -90,6 +90,38 @@ class ServicesTest(unittest.TestCase):
             else:
                 os.environ["XDG_CONFIG_HOME"] = old
 
+    def test_global_settings(self):
+        """Réglages faits pour TOUS (sudo systemctl --global) : repérés d'après /etc/systemd/user, jamais touchés."""
+        import shutil
+        import tempfile
+        g, home = tempfile.mkdtemp(), tempfile.mkdtemp()
+        old = {k: os.environ.get(k) for k in ("EOS_GLOBAL_UNIT_DIR", "XDG_CONFIG_HOME")}
+        os.environ["EOS_GLOBAL_UNIT_DIR"] = g
+        os.environ["XDG_CONFIG_HOME"] = home
+        try:
+            os.symlink("/dev/null", os.path.join(g, "tracker-miner-fs-3.service"))
+            os.makedirs(os.path.join(g, "default.target.wants"))
+            os.symlink("/usr/lib/systemd/user/rclone-drive.service",
+                       os.path.join(g, "default.target.wants", "rclone-drive.service"))
+            units = self.by_name()
+            t, r = units["tracker-miner-fs-3.service"], units["rclone-drive.service"]
+            self.assertTrue(t.global_masked and not t.personal_masked)
+            self.assertTrue(r.global_enabled and not r.global_masked)
+            self.assertEqual(sv.global_command("unmask", t.name),
+                             "sudo systemctl --global unmask tracker-miner-fs-3.service")
+            os.makedirs(os.path.join(home, "systemd", "user"))
+            os.symlink("/dev/null", os.path.join(home, "systemd", "user", "tracker-miner-fs-3.service"))
+            self.assertTrue(self.by_name()["tracker-miner-fs-3.service"].personal_masked)
+            self.assertFalse(any("--global" in c or "sudo" in c for c in self.fake.calls))
+        finally:
+            for k, v in old.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+            shutil.rmtree(g)
+            shutil.rmtree(home)
+
     def test_error_reported(self):
         self.fake.units["rclone-drive.service"][5] = False
         with self.assertRaises(sv.ServiceError) as cm:

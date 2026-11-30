@@ -94,6 +94,14 @@ ouvre chaque journée dans l'Odyssée.
   « masqué », sans interrupteur ; page : explication + « Démasquer » (toujours permis, `unmask`) ; « Masquer… »
   (`mask --now`, confirmé, jamais un essentiel, « Annuler » = démasquer). Entrée liée (X-GNOME-HiddenUnderSystemd) :
   « service masqué » d'après les fichiers (`services.unit_masked` : unité → /dev/null), sans systemctl.
+- Réglages faits pour TOUS les utilisateurs (retour d'un utilisateur : Tracker masqué par `sudo systemctl --global
+  mask` avant Éos — « Démasquer » ne faisait rien, `--user` ne défait pas `--global`) : lus d'après les FICHIERS de
+  /etc/systemd/user (`services.global_dir`, `EOS_GLOBAL_UNIT_DIR` pour les tests), jamais par systemctl en root —
+  `Service.global_masked` (lien vers /dev/null), `personal_masked` (~/.config/systemd/user), `global_enabled` (lien
+  dans un `*.wants` / `*.requires`). Pastille « masqué pour tous » ; page : explication + commande
+  `sudo systemctl --global unmask|disable NOM` à copier (`global_command`, Éos ne la lance jamais) ; « Démasquer »
+  seulement s'il y a un masque personnel ; activé pour tous → interrupteur grisé (« Masquer… » reste possible pour
+  soi). Testé : `test_global_settings`, étape `services_de_session` d'ui_smoke.
 - `app.py` : instance unique, une fenêtre, nom du processus « eos » (prctl).
 
 ## Tests
