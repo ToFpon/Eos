@@ -137,4 +137,5 @@ dpkg-buildpackage, lintian sans remarque, appstreamcli validate (note pédante).
 4. FAIT et publié en 0.2.2 (validé par Tof) : terminal gardé ouvert, suppression définitive en option,
    interrupteur des programmes internes au-dessus des listes.
 5. FAIT et publié en 0.2.3 (validé par Tof) : services masqués montrés, masquer / démasquer.
+6b. FAIT et publié en 0.2.5 (validé par Tof) : entrées d'un autre bureau / programme absent signalées.
 6. FAIT et publié en 0.2.4 (validé par Tof) : services rangés par état, pastilles de couleur.

@@ -1,3 +1,11 @@
+eos (0.2.5~noble1) noble; urgency=medium
+
+  * Entrées pour un autre bureau (restes de XFCE…) ou dont le programme
+    n'est pas installé : « XFCE seulement » ou « Programme absent » à la
+    place d'un interrupteur sans effet.
+
+ -- Tof <nourpon@gmail.com>  Mon, 30 Nov 2026 09:02:17 +0000
+
 eos (0.2.4~noble1) noble; urgency=medium
 
   * Services de session rangés par état (démarrés à l'ouverture, pas
