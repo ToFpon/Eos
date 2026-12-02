@@ -70,7 +70,10 @@ def describe(item: en.Item) -> str:
     if e.delay:
         parts.append(ntr("après {n} seconde", "après {n} secondes", e.delay).format(n=e.delay))
     if item.kind == "override":
-        parts.append(tr("modifié pour vous"))
+        if item.user.enabled != item.system.enabled:      # l'écart avec l'état prévu pour tous, en clair
+            parts.append(tr("activé pour vous") if item.user.enabled else tr("coupé pour vous seulement"))
+        else:
+            parts.append(tr("modifié pour vous"))
     unit = item.systemd_unit()
     if unit is not None:
         parts.append(tr("lancé par systemd : {unit}").format(unit=unit) if unit else tr("lancé par systemd"))
@@ -103,6 +106,11 @@ class EntryRow(Adw.ActionRow):
         self.set_subtitle_lines(2)
         self.icon = Gtk.Image(pixel_size=32)
         self.add_prefix(self.icon)
+        # état prévu pour TOUS les utilisateurs quand il est « coupé » (l'interrupteur, lui, est le vôtre)
+        self.for_all = Gtk.Label(label=tr("coupé pour tous"), valign=Gtk.Align.CENTER, css_classes=["eos-badge"],
+                                 tooltip_text=tr("Coupé pour tous les utilisateurs par le fichier du système ; "
+                                                 "l'interrupteur montre ce qui démarre pour vous"))
+        self.add_suffix(self.for_all)
         self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
         self.switch.connect("notify::active", self._toggled)
         self.add_suffix(self.switch)
@@ -131,6 +139,7 @@ class EntryRow(Adw.ActionRow):
         managed = item.systemd_unit() is not None             # interrupteur sans effet sous GNOME : remplacé
         off = None if managed else item.not_here()
         self.switch.set_visible(not managed and off is None)
+        self.for_all.set_visible(item.system is not None and not item.system.enabled and not managed and off is None)
         self.systemd.set_visible(managed)
         self.elsewhere.set_visible(off is not None)
         if off is not None:
@@ -237,8 +246,9 @@ class ListPage(Adw.NavigationPage):
                                   lambda r, *_: settings.__setitem__("show_internal", r.get_active()))
         self.internal_group.add(self.internal_row)
         self.page.add(self.internal_group)
-        self.system = Group(win, tr("Pour tout le monde"),
-                            tr("Installés par le système : les couper ou les modifier ne touche que votre session"))
+        self.system = Group(win, tr("Programmes du système"),
+                            tr("Installés pour tous les utilisateurs. L'interrupteur montre ce qui démarre pour "
+                               "vous : le changer ne touche que votre session"))
         self.page.add(self.system.widget)
         self.services = ServicesSection(win)
         for g in self.services.groups:
@@ -341,7 +351,7 @@ class DetailsPage(Adw.NavigationPage):
 
         main = Adw.PreferencesGroup()
         self.enabled_row = Adw.SwitchRow(active=self.original.enabled)
-        row_title(self.enabled_row, tr("Lancer à l'ouverture de session"))
+        row_title(self.enabled_row, tr("Lancer à l'ouverture de votre session"))
         main.add(self.enabled_row)
         page.add(main)
 
@@ -470,6 +480,11 @@ class DetailsPage(Adw.NavigationPage):
             "new": tr("Nouveau programme, lancé à chaque ouverture de votre session"),
         }[kind])
         self.reset_button.set_visible(kind == "override")
+        if it is not None and it.system is not None:          # état prévu pour tous, à côté du vôtre
+            self.enabled_row.set_subtitle(tr("Pour tous les utilisateurs : activé") if it.system.enabled
+                                          else tr("Pour tous les utilisateurs : coupé"))
+        else:
+            self.enabled_row.set_subtitle("")
         self.delete_button.set_visible(kind == "user")
         self._unit = it.systemd_unit() if it is not None else None
         self.systemd_group.set_visible(self._unit is not None)

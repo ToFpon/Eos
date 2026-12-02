@@ -184,6 +184,27 @@ class OperationsTest(Base):
         self.assertFalse(os.path.exists(mine))                      # identique au système : retirée
         self.assertEqual(read(src), before)                         # le fichier du système n'est jamais touché
 
+    def test_disabled_for_all_enabled_for_me(self):
+        """Vu chez un utilisateur : update-notifier coupé pour tous (Hidden=true dans /etc/xdg/autostart) ;
+        l'interrupteur de la liste ne l'activait pas pour lui (rien n'était écrit)."""
+        src = self.sysfile("update-notifier.desktop", "Name=Update\nExec=update-notifier\nHidden=true\n")
+        before = read(src)
+        it = self.item("update-notifier.desktop")
+        self.assertFalse(it.enabled)
+        en.set_enabled(it, True)
+        it = self.item("update-notifier.desktop")
+        self.assertEqual((it.kind, it.enabled, it.system.enabled), ("override", True, False))
+        en.set_enabled(it, False)                                 # comme pour tous : copie retirée
+        self.assertEqual(self.item("update-notifier.desktop").kind, "system")
+        en.set_enabled(self.item("update-notifier.desktop"), True)
+        en.save_item(self.item("update-notifier.desktop"),       # page du programme : reste activé
+                     en.Fields(name="Update 2", comment="", command="update-notifier", enabled=True))
+        it = self.item("update-notifier.desktop")
+        self.assertEqual((it.kind, it.enabled), ("override", True))
+        en.save_item(it, en.Fields(name="Update", comment="", command="update-notifier", enabled=False))
+        self.assertEqual(self.item("update-notifier.desktop").kind, "system")
+        self.assertEqual(read(src), before)
+
     def test_reenable_edited_copy_keeps_it(self):
         self.sysfile("s.desktop", "Name=S\nExec=s\n")
         it = self.item("s.desktop")

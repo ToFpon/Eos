@@ -435,8 +435,13 @@ class Entry:
         else:
             self.kf.set_string(GROUP, key, value)
 
-    def set_enabled(self, on: bool):
-        if on:
+    def set_enabled(self, on: bool, explicit: bool = False):
+        """`explicit` : activé ÉCRIT (Hidden=false…) — copie personnelle d'un programme coupé pour tous ; sans
+        les clés, la copie le serait aussi à la relecture si on la comparait au système."""
+        if on and explicit:
+            self.kf.set_boolean(GROUP, "Hidden", False)
+            self.kf.set_boolean(GROUP, "X-GNOME-Autostart-enabled", True)
+        elif on:
             for key in ENABLE_KEYS:
                 try:
                     self.kf.remove_key(GROUP, key)
@@ -581,17 +586,18 @@ def set_enabled(item: Item, on: bool) -> Snapshot:
     path = item.user_path()
     snap = Snapshot().keep(path)
     if item.kind == "system":
-        if on:
+        if on == item.system.enabled:
             return snap
+        # différent de l'état prévu pour tous (coupé pour tous et activé pour vous — vu chez un utilisateur :
+        # l'interrupteur de la liste ne faisait rien —, ou l'inverse) : copie personnelle
         e = item.system.copy_to(path)
-        e.set_enabled(False)
+        e.set_enabled(on, explicit=on)
         e.save()
         return snap
     e = item.user
-    e.set_enabled(on)
-    if item.kind == "override" and on and e.comparable() == item.system.comparable() \
-            and item.system.enabled:
-        os.remove(path)
+    e.set_enabled(on, explicit=on and item.kind == "override" and not item.system.enabled)
+    if item.kind == "override" and e.comparable() == item.system.comparable() and on == item.system.enabled:
+        os.remove(path)                                 # copie redevenue identique : le système reprend
         return snap
     e.save()
     return snap
@@ -638,6 +644,8 @@ def save_item(item: Item, f: Fields) -> Snapshot:
     snap = Snapshot().keep(path)
     e = item.user if item.user is not None else item.system.copy_to(path)
     _apply(e, f)
+    if item.system is not None and f.enabled and not item.system.enabled:
+        e.set_enabled(True, explicit=True)
     if item.system is not None and e.comparable() == item.system.comparable() and e.enabled == item.system.enabled:
         if item.user is not None:
             os.remove(path)

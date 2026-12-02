@@ -181,11 +181,35 @@ def couper_programme_du_systeme(win):
     check(os.path.exists(mine) and "Hidden=true" in read(mine), "programme du système coupé : copie personnelle")
     check("Hidden" not in read(os.path.join(SYS, "eos-demo-calendar.desktop")), "fichier du système intact")
     row = lp.system.rows["eos-demo-calendar.desktop"]
-    check(not row.switch.get_active() and "modifié pour vous" in row.get_subtitle() or "you" in row.get_subtitle()
-          or "Sie" in row.get_subtitle(), "ligne : coupé, « modifié pour vous »")
+    sub = row.get_subtitle()
+    check(not row.switch.get_active() and any(w in sub for w in ("pour vous seulement", "only", "nur für Sie")),
+          f"ligne : coupé « pour vous seulement » ({sub})")
     row.switch.set_active(True)
     yield Wait(0.3)
     check(not os.path.exists(mine), "réactivé : copie identique retirée")
+    check(not row.for_all.get_visible(), "actif pour tous : pas de pastille")
+    # coupé POUR TOUS (vu chez un utilisateur : update-notifier, Hidden=true dans /etc/xdg/autostart) : la liste
+    # l'indique, et son interrupteur l'active bien pour vous
+    sysorca = os.path.join(SYS, "eos-demo-orca.desktop")
+    before = read(sysorca)
+    row = lp.system.rows["eos-demo-orca.desktop"]
+    check(not row.switch.get_active() and row.for_all.get_visible(), "coupé pour tous : pastille « coupé pour tous »")
+    row.switch.set_active(True)
+    yield Wait(0.3)
+    mine = os.path.join(USER, "eos-demo-orca.desktop")
+    row = lp.system.rows["eos-demo-orca.desktop"]
+    check(os.path.exists(mine) and row.switch.get_active() and row.for_all.get_visible()
+          and read(sysorca) == before, "activé pour vous depuis la liste : copie, pastille gardée, système intact")
+    win.open_details("eos-demo-orca.desktop")
+    yield Wait(0.6)
+    page = win.nav.get_visible_page()
+    check(page.enabled_row.get_active() and page.enabled_row.get_subtitle() != "",
+          f"page : votre état + celui de tous ({page.enabled_row.get_subtitle()})")
+    win.nav.pop()
+    yield Wait(0.4)
+    lp.system.rows["eos-demo-orca.desktop"].switch.set_active(False)
+    yield Wait(0.3)
+    check(not os.path.exists(mine), "recoupé : comme pour tous, copie retirée")
 
 
 @step
