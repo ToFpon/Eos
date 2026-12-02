@@ -157,5 +157,5 @@ dpkg-buildpackage, lintian sans remarque, appstreamcli validate (note pédante).
 6b. FAIT et publié en 0.2.5 (validé par Tof) : entrées d'un autre bureau / programme absent signalées.
 6. FAIT et publié en 0.2.4 (validé par Tof) : services rangés par état, pastilles de couleur.
 7. FAIT et publié en 0.2.6 (validé par Tof) : réglages systemd faits pour tous les utilisateurs signalés.
-8. FAIT (à essayer chez Tof) : état « pour tous » / « pour vous » des programmes du système, activer pour soi un
+8. FAIT et publié en 0.2.7 (validé par Tof) : état « pour tous » / « pour vous » des programmes du système, activer pour soi un
    programme coupé pour tous.
