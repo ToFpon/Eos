@@ -163,3 +163,4 @@ dpkg-buildpackage, lintian sans remarque, appstreamcli validate (note pédante).
 7. FAIT et publié en 0.2.6 (validé par Tof) : réglages systemd faits pour tous les utilisateurs signalés.
 8. FAIT et publié en 0.2.7 (validé par Tof) : état « pour tous » / « pour vous » des programmes du système, activer pour soi un
    programme coupé pour tous.
+9. FAIT et publié en 0.2.8 (validé par Tof) : services masqués pour soi seul signalés (« masqué pour vous »).

@@ -73,6 +73,13 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.8" date="2026-12-08">
+      <description>
+        <ul>
+          <li>Session services masked for you only are labelled "masked for you", and their page says other users are not affected</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.7" date="2026-12-02">
       <description>
         <ul>
