@@ -31,7 +31,7 @@ from eos.i18n import tr  # noqa: E402
 from eos.settings import settings  # noqa: E402
 from eos.ui import window as uiw  # noqa: E402
 from eos.backend import services as sv  # noqa: E402
-from fake_systemd import FakeSystemd  # noqa: E402
+from fake_systemd import FakeSystemd, _personal_mask  # noqa: E402
 
 uiw.all_apps = lambda: [a for a in Gio.AppInfo.get_all() if (a.get_id() or "").startswith("eos-demo-")]
 fake_sd = FakeSystemd()
@@ -462,6 +462,7 @@ def fonctionnalites(win):
 def services_de_session(win):
     lp = win.list_page
     check(not lp.services.visible(), "services de session : coupés par défaut")
+    _personal_mask("tracker-miner-fs-3.service", True)     # masqué pour soi (systemctl --user mask)
     features.set_enabled("user_services", True)
     yield Wait(3, until=lambda: lp.services.loaded and lp.services.rows)
     names = sorted(lp.services.rows)
@@ -472,9 +473,13 @@ def services_de_session(win):
     tr_row = lp.services.rows["tracker-miner-fs-3.service"]
     check(tr_row.badge.has_css_class("warning") and lp.services.placed.get("tracker-miner-fs-3.service") == "masked"
           and not tr_row.switch.get_visible(), "service masqué : marqué, sans interrupteur")
+    check(tr_row.badge.get_label() == tr("masqué pour vous"), "masqué pour soi seul : « masqué pour vous »")
     win.open_service("tracker-miner-fs-3.service")
     yield Wait(0.8)
     page = win.nav.get_visible_page()
+    check(page.scope_group.get_visible() and page.scope_row.get_title() == tr("Masqué pour vous seulement")
+          and not page.command_hint.get_visible(),
+          "masqué pour soi : la page dit que les autres utilisateurs ne sont pas concernés")
     check(page.unmask_button.get_visible() and not page.mask_button.get_visible()
           and not page.start_button.get_visible() and not page.enabled_row.get_sensitive(),
           "page d'un masqué : « Démasquer » seulement")

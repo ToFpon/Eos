@@ -48,6 +48,8 @@ def describe(s: sv.Service) -> str:
         parts.append(tr("lancé à la demande"))
     if s.global_enabled and not s.masked:
         parts.append(tr("activé pour tous les utilisateurs"))
+    elif s.global_enabled and s.personal_masked and not s.global_masked:
+        parts.append(tr("démarré pour les autres utilisateurs"))
     return " · ".join(parts)
 
 
@@ -55,6 +57,8 @@ def badge_of(s: sv.Service) -> tuple[str, str]:
     """Pastille de la ligne : (texte, classe de couleur du thème) ; ("", "") = rien."""
     if s.global_masked:
         return tr("masqué pour tous"), "warning"
+    if s.personal_masked:
+        return tr("masqué pour vous"), "warning"
     if s.masked:
         return tr("masqué"), "warning"
     if s.failed:
@@ -315,7 +319,10 @@ class ServicePage(Adw.NavigationPage):
         s = self.service() or sv.Service(self.name)
         self.set_title(shown(s.title))
         self.heading.set_label(shown(s.title))
-        if s.masked:
+        if s.personal_masked and not s.global_masked:
+            self.sub.set_label(tr("Masqué pour vous : ce service ne peut pas démarrer dans votre session, ni à "
+                                  "l'ouverture, ni à la demande d'un autre programme"))
+        elif s.masked:
             self.sub.set_label(tr("Masqué : ce service ne peut pas démarrer, ni à l'ouverture de session, ni à la "
                                   "demande d'un autre programme"))
         else:
@@ -354,6 +361,7 @@ class ServicePage(Adw.NavigationPage):
                 + ("\n" + tr("Il est aussi masqué pour vous seul : « Démasquer » ci-dessous retire ce masque-là.")
                    if s.personal_masked else ""))
             self.command_hint.set_subtitle(sv.global_command("unmask", s.name))
+            self.command_hint.set_visible(True)
             self.scope_group.set_visible(True)
         elif s.global_enabled:
             self.scope_row.set_title(tr("Démarré pour tous les utilisateurs"))
@@ -362,6 +370,19 @@ class ServicePage(Adw.NavigationPage):
                    "vous seul ne change rien. Pour l'empêcher de démarrer pour vous, utilisez « Masquer… » ; pour "
                    "tout le monde :"))
             self.command_hint.set_subtitle(sv.global_command("disable", s.name))
+            self.command_hint.set_visible(True)
+            self.scope_group.set_visible(True)
+        elif s.personal_masked:
+            # retour d'un utilisateur : « masqué » ne disait pas si c'était pour lui seul ou pour tout le monde
+            self.scope_row.set_title(tr("Masqué pour vous seulement"))
+            self.scope_row.set_subtitle(
+                tr("Les autres utilisateurs de cet ordinateur ne sont pas concernés : pour eux, ce service garde ses "
+                   "réglages.")
+                + "\n" + (tr("Il est activé pour tous les utilisateurs : il démarre à l'ouverture de leur session.")
+                          if s.global_enabled else
+                          tr("Il n'est pas activé pour tous : il démarre pour un autre utilisateur seulement si "
+                             "celui-ci l'a activé, ou à la demande d'un programme.")))
+            self.command_hint.set_visible(False)
             self.scope_group.set_visible(True)
         else:
             self.scope_group.set_visible(False)

@@ -27,7 +27,7 @@ msgstr ""
 msgid "Montrer aussi les programmes lancés pour tout le monde (/etc/xdg/autostart) : les couper ou les modifier en fait une copie personnelle, sans droits d'administrateur"
 msgstr ""
 
-#: eos/features.py:37 eos/ui/services_ui.py:139
+#: eos/features.py:37 eos/ui/services_ui.py:143
 msgid "Services de session"
 msgstr ""
 
@@ -111,23 +111,23 @@ msgstr ""
 msgid "Chaque fonctionnalité s'active ou se coupe tout de suite, sans redémarrer Éos"
 msgstr ""
 
-#: eos/ui/services_ui.py:37 eos/ui/services_ui.py:61
+#: eos/ui/services_ui.py:37 eos/ui/services_ui.py:65
 msgid "en échec"
 msgstr ""
 
-#: eos/ui/services_ui.py:39 eos/ui/services_ui.py:63
+#: eos/ui/services_ui.py:39 eos/ui/services_ui.py:67
 msgid "en marche"
 msgstr ""
 
-#: eos/ui/services_ui.py:41 eos/ui/services_ui.py:65
+#: eos/ui/services_ui.py:41 eos/ui/services_ui.py:69
 msgid "arrêté"
 msgstr ""
 
-#: eos/ui/services_ui.py:78
+#: eos/ui/services_ui.py:82
 msgid "Service essentiel de la session : Éos n'y touche pas"
 msgstr ""
 
-#: eos/ui/services_ui.py:80
+#: eos/ui/services_ui.py:84
 msgid "Ce service ne prévoit pas de démarrage automatique (pas de section [Install])"
 msgstr ""
 
@@ -139,214 +139,242 @@ msgstr ""
 msgid "activé pour tous les utilisateurs"
 msgstr ""
 
-#: eos/ui/services_ui.py:57
+#: eos/ui/services_ui.py:59
 msgid "masqué pour tous"
 msgstr ""
 
-#: eos/ui/services_ui.py:59
+#: eos/ui/services_ui.py:61
+msgid "masqué pour vous"
+msgstr ""
+
+#: eos/ui/services_ui.py:63
 msgid "masqué"
 msgstr ""
 
-#: eos/ui/services_ui.py:155
+#: eos/ui/services_ui.py:159
 msgid "Aucun service à vous"
 msgstr ""
 
-#: eos/ui/services_ui.py:156
+#: eos/ui/services_ui.py:160
 msgid "Les services essentiels de la session sont avec les programmes internes"
 msgstr ""
 
-#: eos/ui/services_ui.py:240
+#: eos/ui/services_ui.py:244
 msgid "Démarrer à l'ouverture de session"
 msgstr ""
 
-#: eos/ui/services_ui.py:245
+#: eos/ui/services_ui.py:249
 msgid "État"
 msgstr ""
 
-#: eos/ui/services_ui.py:258
+#: eos/ui/services_ui.py:262
 msgid "Dans un terminal"
 msgstr ""
 
-#: eos/ui/services_ui.py:289 eos/ui/window.py:385
+#: eos/ui/services_ui.py:293 eos/ui/window.py:385
 msgid "Commande"
 msgstr ""
 
-#: eos/ui/services_ui.py:293 eos/ui/window.py:426
+#: eos/ui/services_ui.py:297 eos/ui/window.py:426
 msgid "Fichier"
 msgstr ""
 
-#: eos/ui/services_ui.py:494
+#: eos/ui/services_ui.py:515
 msgid "{n} service essentiel de la session"
 msgid_plural "{n} services essentiels de la session"
 msgstr[0] ""
 msgstr[1] ""
 
-#: eos/ui/services_ui.py:92
+#: eos/ui/services_ui.py:52
+msgid "démarré pour les autres utilisateurs"
+msgstr ""
+
+#: eos/ui/services_ui.py:96
 msgid "Service essentiel : lecture seule"
 msgstr ""
 
-#: eos/ui/services_ui.py:121
+#: eos/ui/services_ui.py:125
 msgid "Démarré à l'ouverture de session"
 msgstr ""
 
-#: eos/ui/services_ui.py:122
+#: eos/ui/services_ui.py:126
 msgid "Pas démarré à l'ouverture de session"
 msgstr ""
 
-#: eos/ui/services_ui.py:140
+#: eos/ui/services_ui.py:144
 msgid "Services systemd de votre session (systemctl --user), pour les utilisateurs avertis. Les réglages faits pour tous les utilisateurs (sudo systemctl --global) sont signalés : ils passent avant les vôtres"
 msgstr ""
 
-#: eos/ui/services_ui.py:221
+#: eos/ui/services_ui.py:225
 msgid "Actualiser"
 msgstr ""
 
-#: eos/ui/services_ui.py:261
+#: eos/ui/services_ui.py:265
 msgid "Copier la commande"
 msgstr ""
 
-#: eos/ui/services_ui.py:269
+#: eos/ui/services_ui.py:273
 msgid "Démarrer"
 msgstr ""
 
-#: eos/ui/services_ui.py:271
+#: eos/ui/services_ui.py:275
 msgid "Arrêter"
 msgstr ""
 
-#: eos/ui/services_ui.py:273
+#: eos/ui/services_ui.py:277
 msgid "Redémarrer"
 msgstr ""
 
-#: eos/ui/services_ui.py:275
+#: eos/ui/services_ui.py:279
 msgid "Démasquer"
 msgstr ""
 
-#: eos/ui/services_ui.py:277
+#: eos/ui/services_ui.py:281
 msgid "Masquer…"
 msgstr ""
 
-#: eos/ui/services_ui.py:278
+#: eos/ui/services_ui.py:282
 msgid "Empêcher tout démarrage, même à la demande d'un autre programme"
 msgstr ""
 
-#: eos/ui/services_ui.py:297
+#: eos/ui/services_ui.py:301
 msgid "Journal"
 msgstr ""
 
-#: eos/ui/services_ui.py:297
+#: eos/ui/services_ui.py:301
 msgid "Dernières lignes"
 msgstr ""
 
-#: eos/ui/services_ui.py:319
-msgid "Masqué : ce service ne peut pas démarrer, ni à l'ouverture de session, ni à la demande d'un autre programme"
+#: eos/ui/services_ui.py:323
+msgid "Masqué pour vous : ce service ne peut pas démarrer dans votre session, ni à l'ouverture, ni à la demande d'un autre programme"
 msgstr ""
 
-#: eos/ui/services_ui.py:329
+#: eos/ui/services_ui.py:336
 msgid "Lancé à la demande par un autre programme"
 msgstr ""
 
-#: eos/ui/services_ui.py:349
+#: eos/ui/services_ui.py:356
 msgid "Masqué pour tous les utilisateurs"
 msgstr ""
 
-#: eos/ui/services_ui.py:465
+#: eos/ui/services_ui.py:486
 msgid "Il est arrêté et ne pourra plus démarrer du tout, même si un autre programme le demande, jusqu'à ce que vous le démasquiez."
 msgstr ""
 
-#: eos/ui/services_ui.py:144
+#: eos/ui/services_ui.py:148
 msgid "Démarrés à l'ouverture de session"
 msgstr ""
 
-#: eos/ui/services_ui.py:145
+#: eos/ui/services_ui.py:149
 msgid "Pas démarrés à l'ouverture de session"
 msgstr ""
 
-#: eos/ui/services_ui.py:147
+#: eos/ui/services_ui.py:151
 msgid "Masqués"
 msgstr ""
 
-#: eos/ui/services_ui.py:147
+#: eos/ui/services_ui.py:151
 msgid "Ne peuvent pas démarrer, même à la demande d'un autre programme"
 msgstr ""
 
-#: eos/ui/services_ui.py:351
+#: eos/ui/services_ui.py:326
+msgid "Masqué : ce service ne peut pas démarrer, ni à l'ouverture de session, ni à la demande d'un autre programme"
+msgstr ""
+
+#: eos/ui/services_ui.py:358
 msgid "Réglage fait avec les droits d'administrateur (« systemctl --global mask »), sans doute avant l'installation d'Éos. Il passe avant vos réglages : les commandes « systemctl --user », et donc Éos, n'y peuvent rien. Pour le démasquer :"
 msgstr ""
 
-#: eos/ui/services_ui.py:359
+#: eos/ui/services_ui.py:367
 msgid "Démarré pour tous les utilisateurs"
 msgstr ""
 
-#: eos/ui/services_ui.py:361
+#: eos/ui/services_ui.py:369
 msgid "Réglage fait avec les droits d'administrateur (« systemctl --global enable ») : le couper pour vous seul ne change rien. Pour l'empêcher de démarrer pour vous, utilisez « Masquer… » ; pour tout le monde :"
 msgstr ""
 
-#: eos/ui/services_ui.py:380
+#: eos/ui/services_ui.py:401
 msgid "Journal vide"
 msgstr ""
 
-#: eos/ui/services_ui.py:381
+#: eos/ui/services_ui.py:402
 msgid "Journal illisible"
 msgstr ""
 
-#: eos/ui/services_ui.py:443 eos/ui/services_ui.py:467 eos/ui/window.py:801 eos/ui/window.py:596
+#: eos/ui/services_ui.py:464 eos/ui/services_ui.py:488 eos/ui/window.py:801 eos/ui/window.py:596
 msgid "Annuler"
 msgstr ""
 
-#: eos/ui/services_ui.py:452
+#: eos/ui/services_ui.py:473
 msgid "« {name} » démarrera à l'ouverture de session"
 msgstr ""
 
-#: eos/ui/services_ui.py:453
+#: eos/ui/services_ui.py:474
 msgid "« {name} » ne démarrera plus à l'ouverture de session"
 msgstr ""
 
-#: eos/ui/services_ui.py:470
+#: eos/ui/services_ui.py:491
 msgid "« {name} » masqué"
 msgstr ""
 
-#: eos/ui/services_ui.py:470
+#: eos/ui/services_ui.py:491
 msgid "« {name} » démasqué"
 msgstr ""
 
-#: eos/ui/services_ui.py:263
+#: eos/ui/services_ui.py:267
 msgid "Commande copiée"
 msgstr ""
 
-#: eos/ui/services_ui.py:322
-msgid "Service essentiel de la session : lecture seule"
-msgstr ""
-
-#: eos/ui/services_ui.py:334
+#: eos/ui/services_ui.py:341
 msgid "inconnu"
 msgstr ""
 
-#: eos/ui/services_ui.py:464
+#: eos/ui/services_ui.py:377
+msgid "Masqué pour vous seulement"
+msgstr ""
+
+#: eos/ui/services_ui.py:485
 msgid "Masquer « {name} » ?"
 msgstr ""
 
-#: eos/ui/services_ui.py:481
+#: eos/ui/services_ui.py:502
 msgid "« {name} » démarré"
 msgstr ""
 
-#: eos/ui/services_ui.py:481
+#: eos/ui/services_ui.py:502
 msgid "« {name} » arrêté"
 msgstr ""
 
-#: eos/ui/services_ui.py:482
+#: eos/ui/services_ui.py:503
 msgid "« {name} » redémarré"
 msgstr ""
 
-#: eos/ui/services_ui.py:354
+#: eos/ui/services_ui.py:329
+msgid "Service essentiel de la session : lecture seule"
+msgstr ""
+
+#: eos/ui/services_ui.py:361
 msgid "Il est aussi masqué pour vous seul : « Démasquer » ci-dessous retire ce masque-là."
 msgstr ""
 
-#: eos/ui/services_ui.py:441
+#: eos/ui/services_ui.py:462
 msgid "« {name} »"
 msgstr ""
 
-#: eos/ui/services_ui.py:467
+#: eos/ui/services_ui.py:488
 msgid "Masquer"
+msgstr ""
+
+#: eos/ui/services_ui.py:379
+msgid "Les autres utilisateurs de cet ordinateur ne sont pas concernés : pour eux, ce service garde ses réglages."
+msgstr ""
+
+#: eos/ui/services_ui.py:381
+msgid "Il est activé pour tous les utilisateurs : il démarre à l'ouverture de leur session."
+msgstr ""
+
+#: eos/ui/services_ui.py:383
+msgid "Il n'est pas activé pour tous : il démarre pour un autre utilisateur seulement si celui-ci l'a activé, ou à la demande d'un programme."
 msgstr ""
 
 #: eos/ui/shortcuts.py:18
@@ -485,16 +513,16 @@ msgstr ""
 msgid "« {program} » n'est pas installé : rien ne démarre, même activé. Sans doute un reste d'un paquet désinstallé ; vous pouvez le supprimer."
 msgstr ""
 
-#: eos/ui/window.py:113
-msgid "Sous GNOME, c'est un service systemd qui le lance : cette entrée est ignorée"
-msgstr ""
-
-#: eos/ui/window.py:120
+#: eos/ui/window.py:110
 msgid "coupé pour tous"
 msgstr ""
 
-#: eos/ui/window.py:121
+#: eos/ui/window.py:111
 msgid "Coupé pour tous les utilisateurs par le fichier du système ; l'interrupteur montre ce qui démarre pour vous"
+msgstr ""
+
+#: eos/ui/window.py:118
+msgid "Sous GNOME, c'est un service systemd qui le lance : cette entrée est ignorée"
 msgstr ""
 
 #: eos/ui/window.py:136

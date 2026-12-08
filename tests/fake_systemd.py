@@ -1,8 +1,21 @@
 """Faux `systemctl --user` / `journalctl --user` (tests, captures) : remplace `services.run`. Mêmes sorties que
 systemd 255 avec --plain --no-legend (colonnes séparées par des espaces, description en dernier)."""
 
+import os
 import subprocess
 import threading
+
+
+def _personal_mask(name: str, on: bool):
+    """Comme systemd : `--user mask` = lien vers /dev/null dans ~/.config/systemd/user."""
+    from eos.backend import services
+    path = os.path.join(services.personal_dir(), name)
+    if on:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if not os.path.lexists(path):
+            os.symlink("/dev/null", path)
+    elif os.path.lexists(path) and os.path.realpath(path) == "/dev/null":
+        os.remove(path)
 
 
 class FakeSystemd:
@@ -70,11 +83,13 @@ class FakeSystemd:
             self.before_mask = getattr(self, "before_mask", {})
             self.before_mask[name] = u[0]
             u[0], u[1], u[2] = "masked", "inactive", "dead"
+            _personal_mask(name, True)
             return "", "", 0
         if cmd == "unmask":
             if u[0] != "masked":
                 return "", "", 0
             u[0] = getattr(self, "before_mask", {}).get(name) or ("disabled" if u[5] else "static")
+            _personal_mask(name, False)
             return "", "", 0
         if cmd in ("start", "restart"):
             if u[0] == "masked":

@@ -102,6 +102,10 @@ ouvre chaque journée dans l'Odyssée.
   `sudo systemctl --global unmask|disable NOM` à copier (`global_command`, Éos ne la lance jamais) ; « Démasquer »
   seulement s'il y a un masque personnel ; activé pour tous → interrupteur grisé (« Masquer… » reste possible pour
   soi). Testé : `test_global_settings`, étape `services_de_session` d'ui_smoke.
+  Masqué pour SOI seul (retour d'un utilisateur : « masqué » ne disait pas si les autres utilisateurs étaient
+  concernés) : pastille « masqué pour vous » (`personal_masked`), sous-titre « démarré pour les autres utilisateurs »
+  s'il est activé pour tous ; page : « Masqué pour vous seulement », les autres ne sont pas concernés, démarré pour
+  eux s'il est activé pour tous. Les réglages des AUTRES comptes (leur ~/.config) ne sont jamais lus.
 - État « pour tous » et état « pour vous » (retour du même utilisateur : update-notifier coupé par Hidden=true dans
   /etc/xdg/autostart ; l'interrupteur de la liste ne l'activait pas pour lui — `set_enabled` d'un programme du
   système intact ne faisait RIEN en activant — et rien ne distinguait les deux états). `set_enabled` : état voulu ≠
