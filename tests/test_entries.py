@@ -89,7 +89,7 @@ class ExecTest(Base):
         self.assertEqual(en.split_delay("prog -x", 7), (7, "prog -x"))
         script = os.path.join(self.d, "x.ignition_delay.sh")
         write(script, "#!/usr/bin/env sh\nsleep 30 && conky -c ~/.conky\n")
-        self.assertEqual(en.split_delay(script), (30, "conky -c ~/.conky"))
+        self.assertEqual(en.split_delay(script), (30, "sh -c 'conky -c ~/.conky'"))
 
     def test_bad_command(self):
         for bad in ("", "   ", "prog 'unclosed"):
@@ -158,6 +158,9 @@ class ScanTest(Base):
         self.assertIsNone(items["other.desktop"].systemd_unit())
         self.assertIsNone(items["tracker-miner-fs-3.desktop"].systemd_unit(["KDE"]))   # ailleurs : l'entrée sert
         os.remove(os.path.join(units, "tracker-miner-fs-3.service"))
+        from eos.backend import services as sv          # Tracker peut être installé sur la machine de test
+        real, sv.unit_dirs = sv.unit_dirs, lambda: [units]
+        self.addCleanup(setattr, sv, "unit_dirs", real)
         self.assertEqual(items["tracker-miner-fs-3.desktop"].systemd_unit(), "")       # service introuvable
 
     def test_disabled_keys(self):
@@ -362,6 +365,74 @@ class OperationsTest(Base):
 
     def test_glib_keyfile_available(self):
         self.assertTrue(hasattr(GLib, "KeyFile"))
+
+
+
+class HuntTest(Base):
+    """Chasse de décembre 2026 : chaque cas échouait sur la 0.2.8."""
+
+    def link(self, where):
+        app = os.path.join(self.d, where, "app.desktop")
+        write(app, "[Desktop Entry]\nType=Application\nName=App\nExec=sh %U\n")
+        os.makedirs(self.user, exist_ok=True)
+        path = os.path.join(self.user, "app.desktop")
+        os.symlink(app, path)
+        return app, path, read(app)
+
+    def test_link_to_an_application(self):
+        """« ln -s …/applications/app.desktop ~/.config/autostart/ » : couper écrivait Hidden=true dans
+        l'application elle-même, qui disparaissait du menu."""
+        app, path, before = self.link("share/applications")
+        snap = en.set_enabled(self.item("app.desktop"), False)
+        self.assertEqual(read(app), before)
+        self.assertFalse(self.item("app.desktop").enabled)
+        snap.restore()
+        self.assertEqual(os.readlink(path), app)
+        self.assertTrue(self.item("app.desktop").enabled)
+        snap = en.remove(self.item("app.desktop"), permanently=True)
+        self.assertTrue(os.path.exists(app))
+        snap.restore()
+        self.assertEqual(os.readlink(path), app)
+
+    def test_dotfiles_link_stays(self):
+        app, path, _before = self.link("dotfiles")
+        en.set_enabled(self.item("app.desktop"), False)
+        self.assertTrue(os.path.islink(path))
+        self.assertIn("Hidden=true", read(app))
+
+    def test_shell_wrapper_is_not_rewritten(self):
+        """Enveloppe écrite à la main : « ~ » finissait entre apostrophes au premier changement de délai."""
+        self.userfile("conky.desktop", 'Name=Conky\nExec=sh -c "sleep 10 && exec conky -c ~/.conkyrc"\n')
+        it = self.item("conky.desktop")
+        en.save_item(it, en.Fields("Conky", "", it.entry.command, delay=20))
+        argv = en.exec_argv(self.item("conky.desktop").entry.exec)
+        while argv[0] == "sh":                             # ce que les shells emboîtés lancent à la fin
+            script = argv[2].split("exec ", 1)[1]
+            if "conky -c ~/.conkyrc" == script:
+                break
+            argv = GLib.shell_parse_argv(script)[1]
+        self.assertEqual(argv[0], "sh", argv)
+
+    def test_latin1_file(self):
+        path = self.userfile("cafe.desktop", "Exec=sh\n")
+        with open(path, "ab") as fh:
+            fh.write("Name=Café\n".encode("latin-1"))
+        self.assertEqual(self.item("cafe.desktop").entry.name, "Café")
+        en.set_enabled(self.item("cafe.desktop"), False)
+        self.assertIn("Name=Café", read(path))
+
+    def test_full_disk_leaves_no_empty_entry(self):
+        real = en.write_safe
+
+        def full(*_a):
+            raise OSError(28, "No space left on device")
+        en.write_safe = full
+        try:
+            with self.assertRaises(OSError):
+                en.create(en.Fields("Essai", "", "sh"))
+        finally:
+            en.write_safe = real
+        self.assertEqual(os.listdir(self.user), [])
 
 
 if __name__ == "__main__":

@@ -146,6 +146,16 @@ def build_exec(command: str, delay: int = 0, keep_open: bool = False) -> str:
     return join_exec(argv)
 
 
+def _plain(command: str) -> bool:
+    """Commande que le shell lirait comme nous (sans « ~ », « $X », « | »…). Une enveloppe écrite à la main,
+    `sh -c "sleep 10 && exec conky -c ~/.conkyrc"`, était réécrite avec '~/.conkyrc' entre apostrophes dès qu'on
+    changeait le délai : conky ne trouvait plus son fichier."""
+    try:
+        return shlex.join(command_argv(command)) == command
+    except EntryError:
+        return False
+
+
 def split_exec(exec_str: str, gnome_delay: int = 0) -> tuple[int, str, bool]:
     """(délai, commande à montrer, terminal gardé ouvert) d'une clé Exec : nos enveloppes `sh -c "…"`."""
     try:
@@ -154,7 +164,7 @@ def split_exec(exec_str: str, gnome_delay: int = 0) -> tuple[int, str, bool]:
         return gnome_delay, exec_str, False
     if len(argv) == 3 and argv[0] == "sh" and argv[1] == "-c":
         m = KEEP_RE.fullmatch(argv[2])
-        if m:
+        if m and _plain(m.group(2)):
             return int(m.group(1) or 0), m.group(2), True
     d, cmd = split_delay(exec_str, gnome_delay)
     return d, cmd, False
@@ -169,7 +179,7 @@ def split_delay(exec_str: str, gnome_delay: int = 0) -> tuple[int, str]:
         return gnome_delay, exec_str
     if len(argv) == 3 and argv[0] == "sh" and argv[1] == "-c":
         m = DELAY_RE.fullmatch(argv[2])
-        if m:
+        if m and _plain(m.group(2)):
             return int(m.group(1)), m.group(2)
     if len(argv) == 1 and argv[0].endswith(".ignition_delay.sh"):
         try:
@@ -177,7 +187,7 @@ def split_delay(exec_str: str, gnome_delay: int = 0) -> tuple[int, str]:
                 lines = fh.read().split("\n")
             m = re.fullmatch(r"\s*sleep\s+(\d+)\s+&&\s+(.+?)\s*", lines[1] if len(lines) > 1 else "")
             if m:
-                return int(m.group(1)), m.group(2)
+                return int(m.group(1)), m.group(2) if _plain(m.group(2)) else show_command(["sh", "-c", m.group(2)])
         except OSError:
             pass
     return gnome_delay, show_command(argv) if argv else ""
@@ -189,13 +199,23 @@ def _real(path: str) -> str:
     return os.path.realpath(path) if os.path.islink(path) else path
 
 
+def _borrowed(target: str) -> bool:
+    """Lien vers un fichier qui n'est pas À l'autostart (« ln -s …/applications/x.desktop ~/.config/autostart/ »,
+    geste courant) : l'écrire toucherait l'application elle-même — `Hidden=true` la retirait du menu — ou serait
+    refusé (/usr/share). Un lien de dotfiles, lui, reste un lien."""
+    return "applications" in os.path.dirname(target).split(os.sep) or not os.access(os.path.dirname(target), os.W_OK) \
+        or (os.path.exists(target) and not os.path.isfile(target))
+
+
 def write_safe(path: str, data: bytes):
     target = _real(path)
+    if target != path and _borrowed(target):
+        target = path                           # le lien devient une vraie copie, sa cible reste intacte
     folder = os.path.dirname(target)
     os.makedirs(folder, exist_ok=True)
     mode = None
     try:
-        mode = os.stat(target).st_mode & 0o7777
+        mode = os.stat(target).st_mode & 0o7777 if not os.path.islink(target) else None
     except FileNotFoundError:
         pass
     fd, tmp = tempfile.mkstemp(prefix=".eos-", suffix=".tmp", dir=folder)
@@ -234,11 +254,14 @@ def _read_bytes(path: str) -> Optional[bytes]:
 class Snapshot:
     """État de fichiers AVANT une opération : `restore()` la défait."""
     files: dict = field(default_factory=dict)       # chemin → octets, ou None (n'existait pas)
+    links: dict = field(default_factory=dict)       # chemin → cible, pour un lien symbolique
 
     def keep(self, *paths: str):
         for p in paths:
             if p and p not in self.files:
                 self.files[p] = _read_bytes(p)
+                if os.path.islink(p):
+                    self.links[p] = os.readlink(p)
         return self
 
     def restore(self):
@@ -249,6 +272,12 @@ class Snapshot:
                 except FileNotFoundError:
                     pass
             else:
+                if p in self.links and not os.path.islink(p):       # lien retiré, ou devenu une copie : remis
+                    if os.path.lexists(p):
+                        os.remove(p)
+                    os.symlink(self.links[p], p)
+                    if _read_bytes(p) == data:
+                        continue
                 write_safe(p, data)
 
 
@@ -262,6 +291,18 @@ def trash_or_delete(path: str):
 
 # ------------------------------------------------------------------ une entrée (un fichier)
 
+def _load(kf: GLib.KeyFile, path: str):
+    """Vieux fichier en latin-1 : GLib le lit, puis PyGObject lève à l'écriture (l'interrupteur ne faisait rien, sans
+    un mot) → relu en cp1252, écrit ensuite en UTF-8 comme le veut la norme."""
+    with open(path, "rb") as fh:
+        data = fh.read()
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        text = data.decode("cp1252", "replace")
+    kf.load_from_data(text, len(text.encode("utf-8")), KF_FLAGS)
+
+
 class Entry:
     """Un fichier .desktop d'un dossier autostart."""
 
@@ -272,11 +313,13 @@ class Entry:
         self.kf = GLib.KeyFile()
         self.error = ""
         try:
-            self.kf.load_from_file(path, KF_FLAGS)
+            _load(self.kf, path)
             if not self.kf.has_group(GROUP):
                 self.error = "no group"
         except GLib.Error as e:
             self.error = e.message
+        except OSError as e:
+            self.error = e.strerror or str(e)
 
     @classmethod
     def blank(cls, path: str) -> "Entry":
@@ -684,9 +727,13 @@ def create(f: Fields, file_id: str = "") -> tuple[str, Snapshot]:
     else:
         raise EntryError("exists")
     snap = Snapshot(files={path: None})
-    e = Entry.blank(path)
-    _apply(e, f)
-    e.save(path)
+    try:
+        e = Entry.blank(path)
+        _apply(e, f)
+        e.save(path)
+    except BaseException:                       # disque plein : pas de fichier vide laissé dans la liste
+        os.remove(path)
+        raise
     return path, snap
 
 
@@ -733,6 +780,6 @@ def launch_argv(item_or_fields) -> list[str]:
 def terminal_argv(argv: list[str]) -> list[str]:
     for term in ("gnome-terminal", "kgx", "ptyxis", "xfce4-terminal", "konsole", "xterm"):
         if shutil.which(term):
-            sep = "--" if term in ("gnome-terminal", "kgx", "ptyxis") else "-e"
+            sep = "--" if term in ("gnome-terminal", "kgx", "ptyxis") else "-x" if term == "xfce4-terminal" else "-e"
             return [term, sep] + argv
     return argv
