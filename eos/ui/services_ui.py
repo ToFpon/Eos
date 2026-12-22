@@ -363,7 +363,7 @@ class ServicePage(Adw.NavigationPage):
             self.command_hint.set_subtitle(sv.global_command("unmask", s.name))
             self.command_hint.set_visible(True)
             self.scope_group.set_visible(True)
-        elif s.global_enabled:
+        elif s.global_enabled and not s.personal_masked:
             self.scope_row.set_title(tr("Démarré pour tous les utilisateurs"))
             self.scope_row.set_subtitle(
                 tr("Réglage fait avec les droits d'administrateur (« systemctl --global enable ») : le couper pour "

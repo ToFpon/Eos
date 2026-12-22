@@ -117,6 +117,16 @@ ouvre chaque journée dans l'Odyssée.
   activé / coupé ». Testé : `test_disabled_for_all_enabled_for_me`, `couper_programme_du_systeme` d'ui_smoke.
 - `app.py` : instance unique, une fenêtre, nom du processus « eos » (prctl).
 
+## Chasse de décembre 2026 (tests `HuntTest`, ils échouent sur la 0.2.8)
+
+- Lien symbolique vers une APPLICATION (« ln -s …/applications/x.desktop ~/.config/autostart/ ») : couper écrivait
+  `Hidden=true` dans l'application, qui disparaissait du menu. `entries._borrowed` : le lien devient une copie, la cible
+  reste intacte ; un lien de dotfiles reste un lien. `Snapshot.links` : « Annuler » remet le lien.
+- Enveloppe `sh -c "sleep N && exec …"` écrite à la main avec « ~ », « $X » ou « | » : montrée et gardée telle quelle
+  (`_plain`), sinon elle était réécrite entre apostrophes.
+- Fichier en latin-1 : relu en cp1252 (`_load`). Disque plein : pas de fichier vide laissé par `create`.
+- Service activé pour tous et masqué pour vous : l'explication « Masqué pour vous seulement » n'était jamais montrée.
+
 ## Tests
 
 ```sh
