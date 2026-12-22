@@ -1,3 +1,15 @@
+eos (0.2.9~noble1) noble; urgency=medium
+
+  * Couper un programme ajouté par un lien vers une application ne fait
+    plus disparaître cette application du menu.
+  * Une commande avec délai écrite de votre main est gardée telle
+    quelle.
+  * Fichiers en latin-1 lus ; disque plein : plus de fichier vide
+    laissé.
+  * Service masqué pour vous seul : l'explication s'affiche.
+
+ -- Tof <nourpon@gmail.com>  Tue, 22 Dec 2026 06:13:19 +0000
+
 eos (0.2.8~noble1) noble; urgency=medium
 
   * Services masqués pour vous seul : pastille « masqué pour vous », et la
