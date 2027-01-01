@@ -1,3 +1,12 @@
+eos (0.2.10~noble1) noble; urgency=medium
+
+  * Les noms et les descriptions des programmes suivent la langue
+    choisie dans Éos, et non plus celle du système.
+  * Une recherche sans résultat précise que les services de
+    l'ordinateur ne sont pas montrés.
+
+ -- Tof <nourpon@gmail.com>  Fri, 01 Jan 2027 11:56:13 +0000
+
 eos (0.2.9~noble1) noble; urgency=medium
 
   * Couper un programme ajouté par un lien vers une application ne fait

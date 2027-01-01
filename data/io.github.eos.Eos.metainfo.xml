@@ -73,6 +73,14 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.10" date="2027-01-01">
+      <description>
+        <ul>
+          <li>Program names and descriptions follow the language chosen in Éos, no longer that of the system</li>
+          <li>A search without results explains that the services of the computer itself are not listed</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.9" date="2026-12-22">
       <description>
         <ul>
