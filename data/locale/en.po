@@ -629,8 +629,8 @@ msgid "Aucun résultat"
 msgstr "No Results"
 
 #: eos/ui/window.py:259
-msgid "Essayez un autre mot"
-msgstr "Try another word"
+msgid "Essayez un autre mot. Éos montre ce qui démarre avec votre session, pas les services de l'ordinateur, démarrés avant elle"
+msgstr "Try another word. Éos shows what starts with your session, not the services of the computer itself, which start earlier"
 
 #: eos/ui/window.py:328 eos/ui/window.py:345 eos/ui/window.py:530
 msgid "Nouveau programme"

@@ -115,6 +115,10 @@ ouvre chaque journée dans l'Odyssée.
   AVANT l'interrupteur (`EntryRow.for_all`), sous-titre « activé pour vous » / « coupé pour vous seulement » quand
   la copie diffère par l'état ; page : « Lancer à l'ouverture de votre session » + « Pour tous les utilisateurs :
   activé / coupé ». Testé : `test_disabled_for_all_enabled_for_me`, `couper_programme_du_systeme` d'ui_smoke.
+- Langue choisie ≠ celle du système (retour d'un utilisateur, système allemand, Éos en anglais : noms des programmes restés en
+  allemand) : `entries.forced_language`, « Name[de] » lu et écrit par nous, sinon « Name » ; page d'ajout : `window.app_texts`. Langue
+  du système : toujours GLib (variantes, catalogues gettext d'Ubuntu). GLib.KeyFile n'a pas de `has_key` en Python.
+- Services du SYSTÈME (NetworkManager-wait-online…, démarrés avant la session) : jamais montrés, hors périmètre ; dit sur « Aucun résultat ».
 - `app.py` : instance unique, une fenêtre, nom du processus « eos » (prctl).
 
 ## Chasse de décembre 2026 (tests `HuntTest`, ils échouent sur la 0.2.8)

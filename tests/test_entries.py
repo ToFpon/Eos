@@ -2,6 +2,7 @@
 
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -248,6 +249,34 @@ class OperationsTest(Base):
             self.assertIn("Name=Calendar", text)
         else:
             self.assertIn("Name=Mon agenda", text)
+
+    def test_names_follow_the_chosen_language(self):
+        """Éos mis en anglais sur un système allemand : les noms restaient en allemand (retour d'un utilisateur)."""
+        code = """
+import sys
+from eos import i18n
+i18n.settings.data["language"] = sys.argv[2]
+i18n.LANGUAGE = i18n.current_language()
+from eos.backend import entries as en
+e = en.Entry(sys.argv[1], "user")
+print(e.name, "|", e.comment)
+if len(sys.argv) > 3:
+    e.set_name(sys.argv[3])
+    e.save()
+"""
+        p = self.userfile("l.desktop", "Name=Calendar\nName[de]=Kalender\nComment=Dates\nComment[de]=Termine\nExec=cal\n")
+        env = {**os.environ, "LC_ALL": "C.UTF-8", "LANGUAGE": "de"}
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+        def run(lang, *args, **extra):
+            return subprocess.run([sys.executable, "-c", code, p, lang, *args], cwd=root, env={**env, **extra},
+                                  capture_output=True, text=True, check=True).stdout.strip()
+        self.assertEqual(run("en"), "Calendar | Dates")
+        self.assertEqual(run("de", LANGUAGE="fr"), "Kalender | Termine")
+        self.assertEqual(run("fr"), "Calendar | Dates")                  # pas traduit : le nom d'origine
+        run("en", "My dates")
+        self.assertIn("Name=My dates", read(p))
+        self.assertIn("Name[de]=Kalender", read(p))                     # l'autre langue n'est pas touchée
 
     def test_delay_written_and_read(self):
         path, _snap = en.create(en.Fields(name="Conky", comment="", command="conky -c '/home/me/my conf'",

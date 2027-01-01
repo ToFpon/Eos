@@ -256,7 +256,9 @@ class ListPage(Adw.NavigationPage):
         self._hidden_programs = 0
         self.stack.add_named(self.page, "list")
         self.no_result = Adw.StatusPage(icon_name="system-search-symbolic", title=tr("Aucun résultat"),
-                                        description=tr("Essayez un autre mot"))
+                                        description=tr("Essayez un autre mot. Éos montre ce qui démarre avec "
+                                                       "votre session, pas les services de l'ordinateur, démarrés "
+                                                       "avant elle"))
         self.stack.add_named(self.no_result, "none")
         view.set_content(self.stack)
         self.set_child(view)
@@ -631,6 +633,15 @@ class DetailsPage(Adw.NavigationPage):
 
 # ------------------------------------------------------------------ ajouter : applications installées
 
+def app_texts(app) -> tuple[str, str]:
+    """Nom et description, dans la langue choisie pour Éos : GIO ne connaît que celle du système."""
+    if en.forced_language():
+        entry = en.Entry(app.get_filename(), "app")
+        if entry.name:
+            return entry.name, entry.comment
+    return app.get_display_name() or app.get_name() or app.get_id() or "", app.get_description() or ""
+
+
 class AddPage(Adw.NavigationPage):
     def __init__(self, win: "MainWindow"):
         super().__init__(title=tr("Ajouter un programme"), tag="add")
@@ -671,13 +682,15 @@ class AddPage(Adw.NavigationPage):
         self._filled = True
         apps = [a for a in all_apps() if a.should_show() and isinstance(a, Gio.DesktopAppInfo)
                 and a.get_filename()]
-        apps.sort(key=lambda a: fold(a.get_display_name() or a.get_name() or ""))
+        texts = {a: app_texts(a) for a in apps}
+        apps.sort(key=lambda a: fold(texts[a][0]))
         own = "io.github.eos.Eos.desktop"
         for app in apps:
             if app.get_id() == own:
                 continue
             row = Adw.ActionRow(activatable=True)
-            row_title(row, app.get_display_name() or app.get_name() or app.get_id(), app.get_description() or "")
+            name, comment = texts[app]
+            row_title(row, name, comment)
             row.set_subtitle_lines(1)
             img = Gtk.Image(pixel_size=32)
             gicon = app.get_icon()
@@ -687,7 +700,7 @@ class AddPage(Adw.NavigationPage):
                 img.set_from_icon_name(FALLBACK_ICON)
             row.add_prefix(img)
             row._app = app
-            row._key = " ".join([app.get_display_name() or "", app.get_description() or "", app.get_id() or "",
+            row._key = " ".join([name, comment, app.get_id() or "",
                                  " ".join(app.get_keywords() or [])])
             row.connect("activated", lambda r: self.win.add_app(r._app))
             self.apps.add(row)

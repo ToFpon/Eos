@@ -29,6 +29,8 @@ from typing import Optional
 
 from gi.repository import GLib
 
+from .. import i18n
+
 GROUP = "Desktop Entry"
 SUFFIX = ".desktop"
 ENABLE_KEYS = ("Hidden", "X-GNOME-Autostart-enabled")
@@ -38,6 +40,12 @@ DELAY_RE = re.compile(r"sleep (\d+) && exec (.+)", re.S)
 KEEP_RE = re.compile(r"(?:sleep (\d+) && )?(.+?); printf '\\n%s ' .+; read -r _", re.S)
 KEEP_MSG = "⏎"
 MAX_DELAY = 3600
+
+
+def forced_language() -> str:
+    """Langue choisie dans les Préférences si ce n'est pas celle du système, sinon « »."""
+    lang = i18n.LANGUAGE if i18n.settings["language"] in i18n.SUPPORTED else ""
+    return "" if lang == GLib.get_language_names()[0].split(".")[0].split("_")[0] else lang
 KF_FLAGS = GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS
 
 
@@ -355,7 +363,18 @@ class Entry:
         except GLib.Error:
             return []
 
+    def _locale_key(self, key: str) -> str:
+        """Langue choisie dans les Préférences, autre que celle du système : « Name[de] » s'il existe, sinon « Name ».
+        « » : langue du système, GLib fait mieux que nous (variantes, catalogues d'Ubuntu)."""
+        lang = forced_language()
+        if not lang:
+            return ""
+        return f"{key}[{lang}]" if self._str(f"{key}[{lang}]") else key
+
     def _locale(self, key: str) -> str:
+        own = self._locale_key(key)
+        if own:
+            return self._str(own)
         try:
             return self.kf.get_locale_string(GROUP, key, None)
         except GLib.Error:
@@ -469,6 +488,10 @@ class Entry:
     # --- écriture (en mémoire ; `save` écrit le fichier) ---
 
     def _set_locale(self, key: str, value: str):
+        own = self._locale_key(key)
+        if own:
+            self.kf.set_string(GROUP, own, value)
+            return
         try:
             loc = self.kf.get_locale_for_key(GROUP, key, None)
         except (GLib.Error, TypeError):
