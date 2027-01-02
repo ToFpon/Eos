@@ -1,3 +1,11 @@
+eos (0.2.11~noble1) noble; urgency=medium
+
+  * Ubuntu 26.10 : « Lancer maintenant » lance de nouveau le
+    programme.
+  * Disponible dans le PPA pour Ubuntu 26.10.
+
+ -- Tof <nourpon@gmail.com>  Sat, 02 Jan 2027 13:15:23 +0000
+
 eos (0.2.10~noble1) noble; urgency=medium
 
   * Les noms et les descriptions des programmes suivent la langue

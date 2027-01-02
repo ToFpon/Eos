@@ -73,6 +73,14 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.11" date="2027-01-02">
+      <description>
+        <ul>
+          <li>Ubuntu 26.10: “Run now” starts the program again</li>
+          <li>Available in the PPA for Ubuntu 26.10</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.10" date="2027-01-01">
       <description>
         <ul>
