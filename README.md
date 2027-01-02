@@ -32,7 +32,7 @@ Website: https://tofmicro.pages-perso.free.fr/Eos/
 
 ## Install
 
-Ubuntu 24.04 / 26.04, Zorin OS 18, Linux Mint 22:
+Ubuntu 24.04 / 26.04 / 26.10, Zorin OS 18, Linux Mint 22:
 
 ```sh
 sudo add-apt-repository ppa:nourpon/eos

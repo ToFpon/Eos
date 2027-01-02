@@ -615,9 +615,11 @@ class DetailsPage(Adw.NavigationPage):
                 argv = ["sh", "-c", en.keep_open_script(argv)]
             argv = en.terminal_argv(argv)
         try:
-            GLib.spawn_async(argv, working_directory=GLib.get_home_dir(),
-                             flags=GLib.SpawnFlags.SEARCH_PATH | GLib.SpawnFlags.STDOUT_TO_DEV_NULL
-                             | GLib.SpawnFlags.STDERR_TO_DEV_NULL)
+            # pas GLib.spawn_async : celui d'Ubuntu 26.10 refuse une sortie envoyée à la poubelle, et ne lance rien
+            launcher = Gio.SubprocessLauncher.new(Gio.SubprocessFlags.STDOUT_SILENCE
+                                                  | Gio.SubprocessFlags.STDERR_SILENCE)
+            launcher.set_cwd(GLib.get_home_dir())
+            launcher.spawnv(argv)
         except GLib.Error as e:
             alert(self, tr("Impossible de lancer « {name} »").format(name=shown(self.name_row.get_text())),
                   shown(e.message))

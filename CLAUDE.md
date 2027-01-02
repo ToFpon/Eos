@@ -131,6 +131,11 @@ ouvre chaque journée dans l'Odyssée.
 - Fichier en latin-1 : relu en cp1252 (`_load`). Disque plein : pas de fichier vide laissé par `create`.
 - Service activé pour tous et masqué pour vous : l'explication « Masqué pour vous seulement » n'était jamais montrée.
 
+## Ubuntu 26.10 (janvier 2027, essayée en vrai : mmdebstrap stonking, GTK 4.24, libadwaita 1.10, Python 3.14)
+
+- « Lancer maintenant » : jamais `GLib.spawn_async`, celui de PyGObject 3.57 refuse une sortie envoyée à la poubelle et ne lance
+  rien → `Gio.SubprocessLauncher` (`nouvelle_commande` d'ui_smoke, qui y échouait).
+
 ## Tests
 
 ```sh
@@ -154,7 +159,7 @@ en anglais : EOS_DEMO_EN (posé par screenshot.py avec LANGUAGE=en ; pas dans ui
 ## Publication (comme Argos)
 
 Paquet, commande et module : `eos` (nom libre chez Debian sid et Ubuntu noble, vérifié le 28/11/2026). PPA
-`ppa:nourpon/eos` (créé par Tof) : `tools/ppa.sh` chez Tof (noble puis resolute, garde-fou « à » en fin de ligne
+`ppa:nourpon/eos` (créé par Tof) : `tools/ppa.sh` chez Tof (noble, resolute, stonking, garde-fou « à » en fin de ligne
 du changelog, puis le site par `tools/site.sh`, dossier Eos des pages perso Free). Nouvelle version : version dans
 `eos/__init__.py`, `debian/eos.1`, `<release>` de la fiche AppStream, entrée de `debian/changelog` (« X~noble1 »,
 date RÉELLE — `date -R`), commit « Version X » sur main : `.github/workflows/release-deb.yml` publie le .deb.
